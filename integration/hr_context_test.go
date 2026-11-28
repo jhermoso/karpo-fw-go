@@ -24,6 +24,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestHRContext ejecuta HR con Parties y Facilities en cada motor (una base de datos, cuatro
@@ -31,12 +32,12 @@ import (
 // puestos con titulares y líneas jerárquicas (EXISTS / NOT EXISTS), baja en cascada y el puerto
 // Staff.
 func TestHRContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			hinfra.DropAll(ctx, db)
 			finfra.DropAll(ctx, db)

@@ -27,18 +27,19 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestPayrollContext ejecuta Payroll con Parties, Facilities y HR en cada motor: semilla de
 // conceptos, CCC, perfil con repartos, líneas de nómina con decimales exactos, totales derivados,
 // aprobación, el control de duplicados (fechas en SQL), remesa y cancelación.
 func TestPayrollContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			yinfra.DropAll(ctx, db)
 			hinfra.DropAll(ctx, db)

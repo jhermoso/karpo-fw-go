@@ -38,6 +38,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 	"github.com/jhermoso/karpo-fw-go/pkg/time/fake"
 )
 
@@ -47,12 +48,12 @@ import (
 // revertido, una nómina contabilizada una sola vez pese a las reentregas, asientos manuales,
 // retrocesión, periodo cerrado, balance de sumas y saldos y mayor de la cuenta.
 func TestAccountingContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			ainfra.DropAll(ctx, db)
 			tinfra.DropAll(ctx, db)

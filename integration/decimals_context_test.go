@@ -19,6 +19,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/postgres"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // oldText es cómo escribía cada columna decimal el código anterior a la migración (D-94), por
@@ -47,16 +48,16 @@ func fixed(n int32) func(vocab.Decimal) string {
 // vez. Como cambia tipos de columna en el mismo proceso, PostgreSQL se abre como el proceso que
 // migra: sin caché de sentencias.
 func TestContextDecimalColumns(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
 		var adjust func(string) string
-		if e.dialect.Name() == "postgres" { // también Supabase
+		if e.Dialect.Name() == "postgres" { // también Supabase
 			adjust = postgres.WithoutStatementCache
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := openWith(t, e, adjust)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.OpenWith(t, e, adjust)
 			ctx := context.Background()
 			oinfra.DropAll(ctx, db)
 			binfra.DropAll(ctx, db)

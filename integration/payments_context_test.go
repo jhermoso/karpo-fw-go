@@ -36,6 +36,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 	"github.com/jhermoso/karpo-fw-go/pkg/time/fake"
 )
 
@@ -46,12 +47,12 @@ import (
 // rechazada (pago cancelado, asiento revertido), un pago en efectivo y la ida y vuelta de cuentas
 // por pagar y pagos.
 func TestPaymentsContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			yinfra.DropAll(ctx, db)
 			ainfra.DropAll(ctx, db)

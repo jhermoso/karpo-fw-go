@@ -31,6 +31,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestReceivablesContext ejecuta Receivables alimentado por Billing en cada motor: condiciones con
@@ -38,12 +39,12 @@ import (
 // (hijos), topes por ambos lados, compensación de un abono, retrocesión y riesgo (marca de
 // liquidado y fechas en SQL).
 func TestReceivablesContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			rinfra.DropAll(ctx, db)
 			binfra.DropAll(ctx, db)

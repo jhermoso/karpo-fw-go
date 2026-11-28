@@ -36,6 +36,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestTreasuryContext ejecuta Treasury con Receivables, Billing, Fiscal y Parties en cada motor:
@@ -43,12 +44,12 @@ import (
 // tipos de secuencia, identificador de acreedor), su fichero pain.008, liquidada (cobro en
 // Receivables a través del inbox SQL) y devuelta (cobro cancelado).
 func TestTreasuryContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			tinfra.DropAll(ctx, db)
 			rinfra.DropAll(ctx, db)

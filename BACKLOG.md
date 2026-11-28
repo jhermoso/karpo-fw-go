@@ -259,6 +259,10 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
   Anteriores a esta rama y que la lista de B-15 no recoge:
   - `country.go:130:95`, `135:101`, `144:81`, `145:112`, `148:98`: ARITHMETIC_BASE, sin cubrir.
   - `geography.go:161:15`: INCREMENT_DECREMENT, vivo.
+- **Cobertura de `pkg/testing/archtest` por debajo del 80 %, anterior a `refactor/preparar-separacion`:**
+  63,3 % en la rama (medido el 2026-11-28); la rama no añade código al paquete, sólo mueve a
+  `contexts/archrules` las pruebas de las reglas 7, 9 (contextos), 10 y 11. El déficit se queda en
+  el framework tras separar (`pkg/testing/archtest` va al repositorio público).
 - **Cobertura por debajo del 80 % anterior a esta rama** (no baja; el código nuevo está cubierto:
   `MountPMTiles` 100 %, `Load` 94,4 %, `MapKeys` 96,8 %):
   - `host/serve`: 39,6 % en `origin/main`, 46,2 % en la rama.

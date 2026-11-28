@@ -29,6 +29,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestOrdersContext ejecuta Orders con Inventory, Products, Receivables y Parties en cada motor:
@@ -37,12 +38,12 @@ import (
 // Inventory a través de los inbox SQL, dos albaranes, la ida y vuelta del pedido y de la entrega y
 // una cancelación.
 func TestOrdersContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			oinfra.DropAll(ctx, db)
 			iinfra.DropAll(ctx, db)
