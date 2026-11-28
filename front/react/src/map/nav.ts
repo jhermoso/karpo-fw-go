@@ -1,5 +1,5 @@
 // Navegación del mapa por niveles (PLAN §4.12): mundo → país → región → ciudad. El estado vive en
-// la URL (`?view=map&level=region&code=ES30&layout=list`). Puro.
+// la URL (`?view=map&level=region&code=ES-MD&layout=list`). Puro.
 import type { MapLevelDef, ViewDef } from '../contracts';
 import type { BBox } from './geo';
 
@@ -59,17 +59,10 @@ export function levelStem(level: MapLevelDef, index: number, code: string | null
   return index === 0 || code === null ? 'world' : `${level.id}-${code}`;
 }
 
-/** Dirección del GeoJSON de un lugar: `{level}` es el nombre del fichero sin extensión (`world`, `region-ES30`). */
+/** Dirección del GeoJSON de un lugar: `{level}` es el nombre del fichero sin extensión (`world`, `region-ES-MD`). */
 export function geojsonUrlFor(template: string, view: MapViewDef, nav: MapNav): string {
   const stem = levelStem(view.levels[nav.index]!, nav.index, nav.code);
   return template.includes('{level}') ? template.replaceAll('{level}', stem) : template;
-}
-
-/** Códigos posibles del padre de `code` si los códigos son jerárquicos (NUTS: ES300 → ES30 → ES). */
-export function parentCandidates(code: string): string[] {
-  const out: string[] = [];
-  for (let length = code.length - 1; length >= 2; length -= 1) out.push(code.slice(0, length));
-  return out;
 }
 
 /** Un eslabón de las migas. */

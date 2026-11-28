@@ -22,7 +22,7 @@ toca varias pantallas o lo que ya consumen otros proyectos.
 | Q-5 | Revisión nativa del árabe de la demo | Encargarla antes de usarlo fuera de la demo | Árabe «de demostración, sin revisión» (D-R38) | Bajo (sólo textos) |
 | Q-6 | `lightningcss` (MPL-2.0) y transitivas ISC/BlueOak/CC0 | Aceptarlas | Se usan y se listan en el informe | Bajo |
 | Q-7 | Paleta de datos provisional | Esperar a PT-5 | Sigue la provisional | Bajo |
-| Q-8 | Geometría real | **Decidida (2026-11-27):** Natural Earth + OSM/Protomaps + IGN/CNIG | Sigue la esquemática (Q-4) hasta que se construya | Medio |
+| Q-8 | Geometría real | **Decidida (2026-11-27); el front ya está construido (2026-11-28).** Natural Earth + IGN; OSM aplazado (D-a) | La demo sigue con la esquemática (Q-4); contra Go, el PMTiles real (`/geo/karpo.pmtiles`) | Medio |
 | Q-9 | `polylabel` como dependencia | No | Cálculo propio | Bajo |
 | Q-10 | Nivel del mapa con un solo elemento | Saltarlo | Se salta (`skipSingle: true`) | Bajo |
 | Q-11 | Atribución de `@xyflow/react` | Oculta, con su aviso | Oculta | Bajo |
@@ -124,6 +124,11 @@ toca varias pantallas o lo que ya consumen otros proyectos.
   - El mapa muestra las atribuciones de OSM y del IGN (control de atribución de MapLibre).
   - Generar el PMTiles es trabajo del orquestador de Karpo Go (B-2 y B-26), con una herramienta externa.
 - **Estado.** Decidida; hasta que se construya, sigue la esquemática de Q-4.
+- **Construido (2026-11-28).** El backend (PR #126) genera y sirve el PMTiles con Natural Earth e IGN (OSM aplazado, D-a)
+  y la API da las claves `code`/`parentCode`. El front enlaza por `code` (ISO 3166-2, INE; las islas, NUTS 3), pide el
+  padre a la API para las migas que se abren desde la URL y enseña al pie la atribución que trae el fichero (con una
+  línea propia, no el control de MapLibre). La demo pasa a las mismas claves y sigue esquemática. Detalle en
+  [`docs/GEOGRAFIA.md`](../../../docs/GEOGRAFIA.md) y en el README («Origen de los mapas»).
 - **Coste de cambiar después.** Medio: regenerar el PMTiles, cambiar `manifest.map.sources` y los códigos, y
   revisar rótulos y niveles con datos reales.
 

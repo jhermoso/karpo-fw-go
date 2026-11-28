@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"code":"22","name":"Huesca","level":"3","kind":"province","parentCode":"ES-AR","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-2.275,42.925],[-1.575,42.925],[-1.575,43.975],[-2.275,43.975],[-2.275,42.925]]]}},
+{"type":"Feature","properties":{"code":"44","name":"Teruel","level":"3","kind":"province","parentCode":"ES-AR","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-1.525,42.925],[-0.825,42.925],[-0.825,43.975],[-1.525,43.975],[-1.525,42.925]]]}},
+{"type":"Feature","properties":{"code":"50","name":"Zaragoza","level":"3","kind":"province","parentCode":"ES-AR","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-2.275,41.825],[-0.825,41.825],[-0.825,42.875],[-2.275,42.875],[-2.275,41.825]]]}}
+]}

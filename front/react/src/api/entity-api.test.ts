@@ -438,7 +438,7 @@ describe('hijos, raw y rutas auxiliares', () => {
       http.get(`${API}/geography/boundaries`, ({ request }) => {
         mock.calls.push({ method: 'GET', path: '/api/geography/boundaries', search: new URL(request.url).search, headers: {} });
         return HttpResponse.json({
-          items: [{ id: 'b1', name: 'Madrid', nutsCode: 'ES30', level: 2, parent: 'b0', active: true }],
+          items: [{ id: 'b1', name: 'Madrid', code: 'ES-MD', parentCode: 'ES', level: 2, parent: 'b0', active: true }],
           total: 19,
           number: 1,
           size: 100,
@@ -453,7 +453,7 @@ describe('hijos, raw y rutas auxiliares', () => {
     const page = await api.boundaries({ parent: 'b0', level: 2, size: 5000 });
     expect(mock.calls.at(-1)!.search).toBe('?parent=b0&level=2&page=1&size=1000');
     expect(page).toMatchObject({ total: 19, page: 1, pageSize: 100 });
-    expect(page.items[0]).toMatchObject({ id: 'b1', nutsCode: 'ES30' });
+    expect(page.items[0]).toMatchObject({ id: 'b1', code: 'ES-MD', parentCode: 'ES' });
     const detail = await api.boundary('b1');
     expect(detail.ancestors.map((a) => a.id)).toEqual(['b0']);
     expect(detail.groupings).toEqual([{ id: 'eu', name: 'UE' }]);

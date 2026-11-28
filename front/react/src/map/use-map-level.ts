@@ -2,14 +2,17 @@
 // vectoriales PMTiles propias), las migas y los valores por delimitación.
 import { keepPreviousData, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useContext, useMemo, useState } from 'react';
-import { useEntityApiExt } from '../api';
+import { useEntityApiExt, type EntityApiExt } from '../api';
 import { ManifestContext, type EntityConfig, type MapSourceDef } from '../contracts';
 import { aggregateRows, binOf, boundaryIds, computeBins, keyOf, type Bin } from './aggregate';
 import { boundsOfFeatures, type BBox, type GeoCollection, type GeoFeature } from './geo';
 import { crumbsMatch, geojsonUrlFor, resolveEntry, skipsSingleLevels, type Crumb, type EntryTrail, type MapNav, type MapViewDef } from './nav';
-import { absoluteUrl, loadChains, loadGeoLevel, resolveTrail } from './sources';
+import { absoluteUrl, loadChains, loadCodeIndex, loadGeoLevel, resolveTrail, type CodeEntry } from './sources';
 import type { MapDataSource } from './style';
 import { useAllRows } from '../tree/use-all-rows';
+
+/** Zoom máximo de las teselas (= `maxzoom` de la tesela real, docs/GEOGRAFIA.md); lo comprueba pmtiles-real.test. */
+export const TILE_MAXZOOM = 8;
 
 /** Lo que se ve en el mapa: una geometría y el nivel al que pertenece. */
 export interface LevelShown {
@@ -89,7 +92,7 @@ export function useMapLevel(view: MapViewDef, nav: MapNav): MapLevelState {
             layer: pmtiles.layer,
             boundaryLevel,
             parentCode: nav.index === 0 ? null : nav.code,
-            maxzoom: 8,
+            maxzoom: TILE_MAXZOOM,
           }
         : null,
     [pmtiles, boundaryLevel, nav],
@@ -126,6 +129,7 @@ export function useMapLevel(view: MapViewDef, nav: MapNav): MapLevelState {
 
 export function useCrumbs(view: MapViewDef, nav: MapNav, known: readonly Crumb[] | null, rootName: string): readonly Crumb[] {
   const client = useQueryClient();
+  const api = useEntityApiExt();
   const manifest = useContext(ManifestContext);
   const sources = manifest?.map.sources ?? {};
   const matches = crumbsMatch(known, nav);
@@ -141,6 +145,7 @@ export function useCrumbs(view: MapViewDef, nav: MapNav, known: readonly Crumb[]
         rootName,
         skipSingle,
         load: (index, parentCode) => loadFeaturesOf(client, view, sources, index, parentCode),
+        lookup: (index, code) => lookupCode(client, api, view, index, code),
       }),
   });
   if (matches) return known;
@@ -163,6 +168,31 @@ export function useEntryResolver(view: MapViewDef): (entered: Crumb) => Promise<
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [client, view, manifest],
   );
+}
+
+/**
+ * Lo que la API sabe de la clave `code` en el nivel `index` (su padre y su nombre), del índice del nivel
+ * entero, que se lee una vez por sesión. `null` si no está o si no se pudo leer (403, red): las migas
+ * se quedan con el código.
+ */
+export async function lookupCode(
+  client: QueryClient,
+  api: EntityApiExt,
+  view: MapViewDef,
+  index: number,
+  code: string,
+): Promise<CodeEntry | null> {
+  const level = view.levels[index]!.boundaryLevel;
+  try {
+    const codes = await client.fetchQuery({
+      queryKey: ['map', 'codes', level],
+      staleTime: Infinity,
+      queryFn: ({ signal }) => loadCodeIndex(api, level, signal),
+    });
+    return codes.get(code) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 async function loadFeaturesOf(

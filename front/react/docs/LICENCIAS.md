@@ -5,8 +5,8 @@
 ## Resumen
 
 - Paquete: `@karpo/react@0.1.0`, licencia `GPL-2.0-only` (consulta Q-3).
-- Paquetes en `package-lock.json`: 443; directas: 50.
-- Transitivas que llegan a quien instala el paquete (no son de desarrollo): 96.
+- Paquetes en `package-lock.json`: 613; directas: 52.
+- Transitivas que llegan a quien instala el paquete (no son de desarrollo): 99.
 - Directas admitidas: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause.
 - Transitivas admitidas además: ISC, 0BSD, CC0-1.0, BlueOak-1.0.0, MIT-0, CC-BY-3.0, CC-BY-4.0, PSF-2.0, Python-2.0, Unlicense, Zlib, BSD-1-Clause.
 - Nunca: GPL, AGPL, LGPL, SSPL, EUPL, EPL, licencias comerciales o sin licencia.
@@ -26,6 +26,8 @@
 | `@radix-ui/react-popover` | 1.3.1 | MIT | ejecución |
 | `@radix-ui/react-tabs` | 1.2.1 | MIT | ejecución |
 | `@radix-ui/react-tooltip` | 1.4.1 | MIT | ejecución |
+| `@stryker-mutator/core` | 10.1.1 | Apache-2.0 | desarrollo |
+| `@stryker-mutator/vitest-runner` | 10.1.1 | Apache-2.0 | desarrollo |
 | `@tanstack/react-query` | 5.108.4 | MIT | ejecución |
 | `@tanstack/react-table` | 9.3.1 | MIT | ejecución |
 | `@tanstack/react-virtual` | 3.14.28 | MIT | ejecución |
@@ -69,17 +71,17 @@
 
 ## Dependencias transitivas por licencia
 
-### MIT (299)
+### MIT (406)
 
-Lista completa en `package-lock.json` (299 paquetes).
+Lista completa en `package-lock.json` (406 paquetes).
 
-### ISC (35)
+### ISC (37)
 
-Lista completa en `package-lock.json` (35 paquetes).
+Lista completa en `package-lock.json` (37 paquetes).
 
-### Apache-2.0 (17)
+### Apache-2.0 (29)
 
-`@eslint/config-array@0.23.6`, `@eslint/config-helpers@0.7.0`, `@eslint/core@1.2.1`, `@eslint/object-schema@3.0.5`, `@eslint/plugin-kit@0.7.3`, `@humanfs/core@0.19.2`, `@humanfs/node@0.16.8`, `@humanfs/types@0.15.0`, `@humanwhocodes/module-importer@1.0.1`, `@humanwhocodes/retry@0.4.3`, `aria-query@5.3.0`, `baseline-browser-mapping@2.11.40`, `detect-libc@2.1.2`, `eslint-visitor-keys@3.4.3`, `eslint-visitor-keys@5.0.1`, `expect-type@1.4.0`, `xml-name-validator@5.0.0`
+`@eslint/config-array@0.23.6`, `@eslint/config-helpers@0.7.0`, `@eslint/core@1.2.1`, `@eslint/object-schema@3.0.5`, `@eslint/plugin-kit@0.7.3`, `@humanfs/core@0.19.2`, `@humanfs/node@0.16.8`, `@humanfs/types@0.15.0`, `@humanwhocodes/module-importer@1.0.1`, `@humanwhocodes/retry@0.4.3`, `@stryker-mutator/api@10.1.1`, `@stryker-mutator/instrumenter@10.1.1`, `@stryker-mutator/util@10.1.1`, `aria-query@5.3.0`, `baseline-browser-mapping@2.11.40`, `detect-libc@2.1.2`, `diff-match-patch@1.0.5`, `eslint-visitor-keys@3.4.3`, `eslint-visitor-keys@5.0.1`, `expect-type@1.4.0`, `human-signals@8.0.1`, `mutation-server-protocol@0.4.1`, `mutation-testing-elements@3.8.4`, `mutation-testing-metrics@3.8.4`, `mutation-testing-report-schema@3.8.4`, `rxjs@7.8.2`, `typed-inject@5.0.0`, `weapon-regex@2.0.6`, `xml-name-validator@5.0.0`
 
 ### MPL-2.0 (12)
 
@@ -89,13 +91,17 @@ Lista completa en `package-lock.json` (35 paquetes).
 
 `@mapbox/tiny-sdf@2.3.0`, `@mapbox/unitbezier@1.0.0`, `entities@9.0.0`, `eslint-scope@9.1.2`, `espree@11.2.0`, `esrecurse@4.3.0`, `estraverse@5.3.0`, `esutils@2.0.3`, `uri-js@4.4.1`, `webidl-conversions@8.0.1`
 
-### BSD-3-Clause (6)
+### BSD-3-Clause (9)
 
-`@mapbox/vector-tile@3.0.0`, `d3-ease@3.0.2`, `esquery@1.7.0`, `pbf@5.2.0`, `source-map-js@1.2.4`, `tough-cookie@6.1.0`
+`@mapbox/vector-tile@3.0.0`, `d3-ease@3.0.2`, `esquery@1.7.0`, `fast-uri@3.1.9`, `pbf@5.2.0`, `qs@6.15.1`, `source-map@0.7.6`, `source-map-js@1.2.4`, `tough-cookie@6.1.0`
 
-### BlueOak-1.0.0 (3)
+### 0BSD (2)
 
-`@isaacs/nonrecursive-glob-match@1.1.0`, `lru-cache@11.5.3`, `minimatch@11.0.9`
+`tslib@2.8.1`, `tslib@2.9.1`
+
+### BlueOak-1.0.0 (4)
+
+`@isaacs/nonrecursive-glob-match@1.1.0`, `lru-cache@11.5.3`, `minimatch@10.2.6`, `minimatch@11.0.9`
 
 ### MIT-0 (3)
 
@@ -108,10 +114,6 @@ Lista completa en `package-lock.json` (35 paquetes).
 ### (MIT OR CC0-1.0) (1)
 
 `type-fest@5.10.0`
-
-### 0BSD (1)
-
-`tslib@2.9.1`
 
 ### CC-BY-4.0 (1)
 

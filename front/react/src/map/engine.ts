@@ -48,7 +48,8 @@ export function loadMapEngine(): Promise<MapEngine> {
       bundledWorkerUrl(),
     ]);
     if (workerUrl && typeof maplibre.setWorkerUrl === 'function') maplibre.setWorkerUrl(workerUrl);
-    const protocol = new pmtiles.Protocol();
+    // `metadata: true`: el TileJSON que recibe MapLibre lleva la atribución del fichero (Q-8, attribution.ts).
+    const protocol = new pmtiles.Protocol({ metadata: true });
     try {
       maplibre.addProtocol('pmtiles', protocol.tile);
     } catch {

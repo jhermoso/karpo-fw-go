@@ -1,0 +1,93 @@
+# Construcción: b2-front-mapas
+
+Rama `feat/front-react-mapas-pmtiles` (desde `0ab9cf2` = `origin/main`), 2026-11-28. Ejecuta `02-plan.md`.
+
+## T0. Línea base (antes de tocar código)
+
+- **StrykerJS 10.1.1** instalado como desarrollo (`@stryker-mutator/core` y `@stryker-mutator/vitest-runner`,
+  Apache-2.0, versiones exactas). `npm run licencias -- --check`: correcto (613 paquetes, 52 directas) tras
+  regenerar `docs/LICENCIAS.md`. Opciones confirmadas en `node_modules/@stryker-mutator/core/schema/stryker-schema.json`
+  y en el esquema del vitest-runner (`vitest.configFile`; el HTML va en `htmlReporter.fileName`).
+- **Cobertura de líneas** (`vitest --coverage`, `src/map`): `aggregate.ts` 98,52 %, `sources.ts` 96,92 %,
+  `use-map-level.ts` 97,26 %, `geo.ts` 100 %, `MapView.tsx` 95 %, `MapCanvas.tsx` 90,07 %, `nav.ts` y
+  `src/api/normalizers.ts` 100 %; **por debajo del 80 %: `engine.ts` 76,47 % e `i18n.ts` 78,26 %**. Total:
+  1650 pruebas en verde.
+- **Mutación** (`aggregate.ts`, `nav.ts`, `sources.ts`): 395 muertos, 4 por tiempo, 55 vivos y 43 sin cubrir
+  (80,28 %). Por fichero: `aggregate.ts` 171/0/24/0, `nav.ts` 122/1/13/29, `sources.ts` 102/3/18/14.
+- **UUID deterministas de la demo** (SHA-256 de `stableStringify`): ids de instalaciones
+  `7646306a…aa61ee`, ids de delimitaciones `f3b2d129…65ce99`. Fijados en `scripts/demo-dataset.test.mjs`.
+
+## Lo hecho
+
+Todo como el plan, §4.1 a §4.8 (las desviaciones, abajo):
+
+- **Claves.** `boundaryCode` devuelve sólo `code`; `Boundary` gana `code` y `parentCode`.
+- **Migas por la API.** `loadCodeIndex` (índice `code → {parentCode, name}` de un nivel, todas las páginas) y
+  `resolveTrail` con `lookup`; `lookupCode` en `use-map-level.ts` con la caché `['map','codes',nivel]`;
+  `TILE_MAXZOOM`. Desaparece `parentCandidates`.
+- **Atribución.** `Protocol({ metadata: true })`, `attribution.ts` (`sourceAttribution`), `onAttribution` en
+  `MapCanvas` y la línea «Datos: …» en `MapView` (sólo con fuentes no esquemáticas).
+- **Demo ISO/INE.** `spain.mjs` (`SPAIN_REGIONS`, `SPAIN_LEVEL3`), `dataset.mjs` (`code`/`parentCode`,
+  `byCode`, `province`), 24 geodatos regenerados (`region-ES-MD`, `city-28`…; los 21 antiguos con `git rm`),
+  `karpo-demo.pmtiles` regenerado (338 796 bytes), manifiesto (`defaultCode` y fuente `karpo-pmtiles`),
+  sembrador por `code`, e2e y capturas con las rutas nuevas.
+- **PMTiles real.** `karpo:local --pmtiles <fichero>` (Go con `KARPO_PMTILES`, proxy de `/geo/karpo.pmtiles` y
+  manifiesto con `karpo-pmtiles` en los niveles, `withMapSource`), comprobación por rangos en `--smoke`, y
+  `src/map/pmtiles-real.test.ts` (opcional). El lector MVT pasa a `src/test/mvt.ts` y lee todos los tipos de valor.
+- **StrykerJS.** `stryker.config.mjs`, `vitest.stryker.config.ts` y `npm run mutacion`; `reports/` y
+  `.stryker-tmp/` ignorados por git y eslint.
+- **Documentación.** README, PETICIONES-BACKEND (B-2 y B-26 hechas, B-19 y B-23 al día), CONSULTAS-JAVIER (Q-8),
+  y la viñeta de `BACKLOG.md` §2g (la excepción de alcance del plan).
+
+## Comandos y resultados (2026-11-28)
+
+| Comando | Resultado |
+|---|---|
+| `npm run check` | Verde: 1682 pruebas y 5 saltadas (unit + components), 176 de contrato, licencias, iconos, i18n, build, presupuesto (213,1 kB de 215) y `pack:check` |
+| `npm run test:e2e` | 16 ficheros en verde y 1 saltado (`local.e2e.ts`, sin `KARPO_LOCAL=1`): 181 pruebas y 3 saltadas |
+| `npm run capturas` | 41 capturas; las tres versionadas no cambian (sólo cambiaba la fecha del README de capturas, que no se sube) |
+| `npm run coverage` (líneas) | `aggregate.ts` 98,46 %, `sources.ts` 97,5 %, `use-map-level.ts` 97,56 %, `MapView.tsx` 95,09 %, `MapCanvas.tsx` 90,31 %, `geo.ts` 100 %, `attribution.ts`, `nav.ts` y `normalizers.ts` 100 %; `engine.ts` 76,47 % (igual que la línea base; la línea nueva está cubierta) |
+| `npm run mutacion` | 451 muertos, 8 por tiempo, 37 vivos y 42 sin cubrir (85,32 %). `attribution.ts` 22/22. Ningún vivo ni sin cubrir en código nuevo o tocado; los anteriores, en `BACKLOG.md` §2g |
+| `KARPO_PMTILES=C:/Git/Paranoia/geo-downloads/out/karpo.pmtiles npx vitest run --project unit src/map/pmtiles-real.test.ts` | 5 de 5 en verde (sin la variable, 5 saltadas) |
+| `node scripts/karpo-local.mjs --smoke --pmtiles C:/Git/Paranoia/geo-downloads/out/karpo.pmtiles` | Todo OK: login, instalaciones por Go y por el proxy, manifiesto con `karpo-pmtiles` en todos los niveles, `GET /geo/karpo.pmtiles` por rangos (206, 127 bytes, PMTiles v3) directo y por el proxy. El sembrador resolvió los 40 festivos por `code` |
+| Vuelta automatizada en el navegador (playwright-core, `/facility?view=map&level=city&code=28` contra `karpo:local --pmtiles`) | Migas «Mundo › España › Comunidad de Madrid › Madrid»; «Ciudad: 179 delimitaciones»; pie «Datos: Natural Earth (dominio público); Obra derivada de BDDAE 2026-11 CC-BY 4.0 ign.es»; ninguna petición fuera del origen |
+| `go build ./... && go vet ./... && go test -count=1 ./...` | Verde (93 paquetes `ok`); no se toca Go |
+| `grep -rnE "\bES(30\|300\|51\|511)\b" src scripts demo e2e --exclude-dir=dist` | Sólo la columna `nuts` de `spain.mjs` |
+| Enlaces relativos de los `.md` tocados | Ninguno roto |
+
+## Desviaciones del plan
+
+1. **Sin subagentes.** Esta sesión no tiene la herramienta Agent: T0 a T5 los hizo el constructor en orden.
+2. **La clave `attribution` va en `src/locales/{es,en,ar}/map.json`**, no en `src/map/i18n.ts` (allí sólo está el
+   cargador). Se añade también en árabe («البيانات: {{text}}»), para que los tres idiomas de la demo tengan las mismas claves.
+3. **`withMapSource` vive en `scripts/lib/map-source.mjs`** y `karpo-local.mjs` la reexporta: la configuración de
+   Vite generada la importa sin arrastrar el sembrador. La prueba está en `scripts/karpo-local.test.mjs`, como pide el
+   plan, junto con `optionValue`, `resolvePmtiles` y `checkPmtilesRange`.
+4. **`resolveTrail` sin el `break`** del pseudocódigo (`si d > 0 y parent === null: parar`): sin él, `code = null`
+   termina el bucle igual, y Stryker lo daba como mutante equivalente. Por lo mismo, `skipped` mira primero
+   `siblings?.length === 1` y después `found?.hasChildren`.
+5. **`lookupCode` se exporta** (la prueba de «API sin permiso» la usa con un `QueryClient` real) y **`truthy` se
+   exporta de `geo.ts`** (la usa `pmtiles-real.test.ts`, como dice el plan). Ninguna de las dos entra en `src/map/index.ts`.
+6. **`nutsCode` aparece en pruebas** (`aggregate.test`, `sources.test`, `pmtiles-file.test`, `demo-*.test`) como caso
+   negativo o como dato; en código sólo donde dice el plan.
+7. **`MapView.test.tsx`, rótulos:** la escala de «el código es la última variante» pasa de 27 a 34, porque `ES-NA`
+   tiene un carácter más que `ES22`. `labels.test.ts`: el ancho de 52 pasa a 60 por lo mismo.
+8. **Mutantes de código anterior matados de paso** (baratos y en código del que depende el cambio): `str` con un nivel
+   numérico o una clave que no es texto (`aggregate.ts`) y el antecesor ya colocable que no se vuelve a pedir
+   (`loadChains`, `sources.ts`).
+
+## Observado en la vuelta a mano (no se corrige aquí)
+
+- **Subir desde una URL con teselas encuadra mal.** Tras entrar por `level=city&code=28` y pulsar «España», el mapa
+  no encuadra España entera (la miga no tiene caja) y el estado cuenta 16 comunidades, las que pintan las teselas
+  cargadas. Es la limitación que el plan acepta y que anota la viñeta de §2g; la arreglaría leer la caja del nivel
+  sin abrirlo (o un `bbox` en la API, cerca de B-19).
+- **Los rótulos del PMTiles real caen al código** (`28079`) en los municipios pequeños porque no hay `shortName`
+  (B-24), como estaba previsto.
+
+## Pendiente para el orquestador
+
+- Añadir a FORMA-DE-TRABAJO §8 el comando del front: `cd front/react && npm run mutacion` (fuera del alcance).
+- Decidir si se retira la viñeta «Las migas del front desde la URL con el `.pmtiles` real» de `BACKLOG.md` §2g.
+- Aviso en la PR: `boundaryCode` (exportado en `src/map/index.ts`) cambia de semántica; el paquete es privado y
+  Theros no lo consume.

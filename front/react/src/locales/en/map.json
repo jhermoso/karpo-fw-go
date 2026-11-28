@@ -31,6 +31,7 @@
   },
   "unplaced_one": "{{count}} record without a known boundary is not counted.",
   "unplaced_other": "{{count}} records without a known boundary are not counted.",
+  "attribution": "Data: {{text}}",
   "schematic": {
     "notice": "Schematic demonstration geometry",
     "source": "Source: {{source}}"

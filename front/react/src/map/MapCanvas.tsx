@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { resolveThemeLength, useTheme } from '../theme';
 import { cameraDuration, motionAllowed } from '../tree/motion';
 import { loadMapEngine } from './engine';
+import { sourceAttribution } from './attribution';
 import { balancePadding, boundsPixels, featuresFromRendered, fitPadding, type BBox, type GeoFeature, type PixelBox } from './geo';
 import {
   clampToBox,
@@ -53,6 +54,8 @@ export interface MapCanvasProps {
   onHover(code: string | null): void;
   /** Teselas vectoriales: las entidades que se ven tras cargar las teselas. */
   onFeatures?(features: GeoFeature[]): void;
+  /** Teselas vectoriales: la atribución que trae el fichero (texto sin etiquetas; '' si no trae). */
+  onAttribution?(text: string): void;
   /** `true` cuando el mapa está pintado tras el último cambio. */
   onReady(ready: boolean): void;
   /** Falló la carga del motor del mapa. */
@@ -100,6 +103,8 @@ export function MapCanvas(props: MapCanvasProps) {
   const maplibreRef = useRef<typeof MapLibre | null>(null);
   /** Entidades ya informadas (`null` = nada todavía: lo primero que se lea se informa aunque esté vacío). */
   const reportedFeatures = useRef<string | null>(null);
+  /** Atribución ya informada (`null` = nada todavía). */
+  const reportedAttribution = useRef<string | null>(null);
   /** Mapa recién creado: su primer estilo ya está aplicado y no hay que reaplicarlo. */
   const fresh = useRef<MapLibreMap | null>(null);
   /** Trama de «sin dato» vigente (cambia con los colores del tema) y las que quedaron atrás. */
@@ -371,7 +376,13 @@ export function MapCanvas(props: MapCanvasProps) {
   useEffect(() => {
     if (!map || source.kind !== 'pmtiles') return;
     const collect = () => {
-      if (!map.getSource(SOURCE_ID)) return;
+      const tiles = map.getSource(SOURCE_ID);
+      if (!tiles) return;
+      const attribution = sourceAttribution(tiles);
+      if (attribution !== reportedAttribution.current) {
+        reportedAttribution.current = attribution;
+        latest.current.onAttribution?.(attribution);
+      }
       const items = map.querySourceFeatures(SOURCE_ID, {
         sourceLayer: source.layer,
         filter: vectorFilter(source) as never,
@@ -383,6 +394,7 @@ export function MapCanvas(props: MapCanvasProps) {
       latest.current.onFeatures?.(found);
     };
     reportedFeatures.current = null;
+    reportedAttribution.current = null;
     map.on('idle', collect);
     return () => {
       map.off('idle', collect);

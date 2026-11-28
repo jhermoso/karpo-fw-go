@@ -99,6 +99,10 @@ export interface Boundary extends Row {
   level?: string | number;
   parent?: string;
   active?: boolean;
+  /** Clave pública del mapa (B-2): ISO 3166-1/2, INE o, la isla, NUTS 3; sin ella no está en el mapa. */
+  code?: string;
+  /** Clave del mapa de su primer antecesor que está en el mapa. */
+  parentCode?: string;
 }
 
 export interface BoundaryDetail extends Boundary {

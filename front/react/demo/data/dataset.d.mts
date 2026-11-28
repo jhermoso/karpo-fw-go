@@ -83,6 +83,10 @@ export interface DemoBoundary extends DemoRow {
   nutsCode?: string;
   ineCode?: string;
   lauCode?: string;
+  /** Clave del mapa de la API (B-2): ISO 3166-1/2, INE o, la isla, NUTS 3. Sin ella, fuera del mapa (NUTS 1). */
+  code?: string;
+  /** Clave del mapa del primer antecesor que está en el mapa. */
+  parentCode?: string;
   country: string;
   level: 'country' | '1' | '2' | '3' | 'local';
   parent?: string;
@@ -93,7 +97,8 @@ export interface DemoMunicipality {
   ine: string;
   name: string;
   postalCode: string;
-  nuts3: string;
+  /** Código INE de 2 cifras de la provincia. */
+  province: string;
   boundary: string;
 }
 

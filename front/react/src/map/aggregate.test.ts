@@ -17,54 +17,83 @@ import {
 
 const row = (id: string, extra: Record<string, unknown>): Row => ({ id, ...extra }) as Row;
 
-// Madrid (municipio) ⊂ provincia ES300 ⊂ comunidad ES30 ⊂ agrupación ES3 ⊂ España.
-const municipality = { id: 'm-madrid', level: 'local', lauCode: '28079', ineCode: '28079' };
+// Madrid (municipio 28079) ⊂ provincia 28 ⊂ comunidad ES-MD ⊂ agrupación NUTS 1 ES3 (sin clave del mapa) ⊂ España.
+const municipality = { id: 'm-madrid', level: 'local', code: '28079' };
 const ancestors = [
-  { id: 'p-madrid', level: '3', nutsCode: 'ES300' },
-  { id: 'c-madrid', level: '2', nutsCode: 'ES30' },
+  { id: 'p-madrid', level: '3', code: '28' },
+  { id: 'c-madrid', level: '2', code: 'ES-MD' },
   { id: 'n1', level: '1', nutsCode: 'ES3' },
-  { id: 'spain', level: 'country', geoCode: 'ES' },
+  { id: 'spain', level: 'country', code: 'ES' },
 ];
 
 describe('código de una delimitación', () => {
-  it('cada nivel se une a la geometría con su código', () => {
-    expect(boundaryCode({ level: 'country', geoCode: 'ES' })).toBe('ES');
-    expect(boundaryCode({ level: '2', nutsCode: 'ES30' })).toBe('ES30');
-    expect(boundaryCode({ level: '3', nutsCode: 'ES300', ineCode: '28' })).toBe('ES300');
-    expect(boundaryCode({ level: 'local', lauCode: '28079', ineCode: '28079' })).toBe('28079');
-    expect(boundaryCode({ level: 'local', ineCode: '08019' })).toBe('08019');
-    expect(boundaryCode({ level: 1, nutsCode: 'ES3' })).toBe('ES3');
+  it('cada nivel se une a la geometría con el `code` de la API, y sólo con él', () => {
+    expect(boundaryCode({ level: 'country', code: 'ES' })).toBe('ES');
+    expect(boundaryCode({ level: '2', code: 'ES-MD' })).toBe('ES-MD');
+    expect(boundaryCode({ level: '3', code: ' 28 ' })).toBe('28');
+    expect(boundaryCode({ level: 'local', code: '28079' })).toBe('28079');
     expect(boundaryCode({ level: 'country' })).toBe('');
+    // Sin `code` no hay clave, aunque traiga los códigos de antes (ya no hay respaldo NUTS, INE ni ISO).
+    const legacy = { level: '3', nutsCode: 'ES111', lauCode: '28079', geoCode: 'ES', ineCode: '28', abbreviation: 'ESP' };
+    expect(boundaryCode(legacy as never)).toBe('');
   });
 
   it('sólo se puede colocar lo que tiene nivel y código', () => {
-    expect(isLocatable({ level: '2', nutsCode: 'ES30' })).toBe(true);
-    expect(isLocatable({ nutsCode: 'ES30' })).toBe(false);
+    expect(isLocatable({ level: '2', code: 'ES-MD' })).toBe(true);
+    expect(isLocatable({ code: 'ES-MD' })).toBe(false);
     expect(isLocatable({ level: '2' })).toBe(false);
+    // El nivel puede llegar como número; una clave que no es texto ni número no vale.
+    expect(isLocatable({ level: 2, code: 'ES-MD' })).toBe(true);
+    expect(chainOf({ level: 2, code: 'ES-MD' }, [])).toEqual([{ level: '2', code: 'ES-MD' }]);
+    expect(boundaryCode({ code: null } as never)).toBe('');
+    expect(boundaryCode({ code: { id: 'x' } } as never)).toBe('');
+    // El NUTS 1 de la API no está en el mapa: trae su NUTS pero no `code`.
+    expect(isLocatable({ level: '1', nutsCode: 'ES5' } as never)).toBe(false);
+    // Un municipio con su LAU pero sin `code` tampoco (el respaldo que se quitó).
+    expect(isLocatable({ level: 'local', lauCode: '28079' } as never)).toBe(false);
   });
 
   it('la cadena es la propia delimitación y sus antecesores, omitiendo lo que no se puede colocar', () => {
     expect(chainOf(municipality, ancestors)).toEqual([
       { level: 'local', code: '28079' },
-      { level: '3', code: 'ES300' },
-      { level: '2', code: 'ES30' },
-      { level: '1', code: 'ES3' },
+      { level: '3', code: '28' },
+      { level: '2', code: 'ES-MD' },
       { level: 'country', code: 'ES' },
     ]);
-    expect(chainOf(municipality, [{ id: 'sin-datos' }, ...ancestors.slice(2)])).toHaveLength(3);
+    expect(chainOf(municipality, [{ id: 'sin-datos' }, ...ancestors.slice(1)])).toEqual([
+      { level: 'local', code: '28079' },
+      { level: '2', code: 'ES-MD' },
+      { level: 'country', code: 'ES' },
+    ]);
+  });
+
+  it('un municipio insular sube por su isla y su comunidad, saltando la provincia y el NUTS 1', () => {
+    const ancestorsOfIsland = [
+      { id: 'mallorca', level: '3', code: 'ES532' },
+      { id: 'prov-07', type: 'Province' },
+      { id: 'balears', level: '2', code: 'ES-IB' },
+      { id: 'este', level: '1', nutsCode: 'ES5' },
+      { id: 'spain', level: 'country', code: 'ES' },
+    ];
+    expect(chainOf({ id: 'palma', level: 'local', code: '07040' }, ancestorsOfIsland as never)).toEqual([
+      { level: 'local', code: '07040' },
+      { level: '3', code: 'ES532' },
+      { level: '2', code: 'ES-IB' },
+      { level: 'country', code: 'ES' },
+    ]);
   });
 });
 
 describe('agregado por delimitación subiendo por los antecesores', () => {
   const chainMadrid: ChainLink[] = chainOf(municipality, ancestors);
   const chainGetafe: ChainLink[] = chainOf(
-    { id: 'm-getafe', level: 'local', lauCode: '28065' },
+    { id: 'm-getafe', level: 'local', code: '28065' },
     ancestors,
   );
-  const chainBarcelona: ChainLink[] = chainOf({ id: 'm-bcn', level: 'local', lauCode: '08019' }, [
-    { id: 'p-bcn', level: '3', nutsCode: 'ES511' },
-    { id: 'c-cat', level: '2', nutsCode: 'ES51' },
-    { id: 'spain', level: 'country', geoCode: 'ES' },
+  const chainBarcelona: ChainLink[] = chainOf({ id: 'm-bcn', level: 'local', code: '08019' }, [
+    { id: 'p-bcn', level: '3', code: '08' },
+    { id: 'c-cat', level: '2', code: 'ES-CT' },
+    { id: 'spain', level: 'country', code: 'ES' },
   ]);
   const chains = new Map([
     ['m-madrid', chainMadrid],
@@ -84,9 +113,9 @@ describe('agregado por delimitación subiendo por los antecesores', () => {
     const { totals, unplaced } = aggregateRows(rows, { boundaryField: 'location.geoBoundary', aggregate: 'count' }, chains);
     expect(totals.get(keyOf('local', '28079'))).toBe(2);
     expect(totals.get(keyOf('local', '28065'))).toBe(1);
-    expect(totals.get(keyOf('3', 'ES300'))).toBe(3);
-    expect(totals.get(keyOf('2', 'ES30'))).toBe(3);
-    expect(totals.get(keyOf('2', 'ES51'))).toBe(1);
+    expect(totals.get(keyOf('3', '28'))).toBe(3);
+    expect(totals.get(keyOf('2', 'ES-MD'))).toBe(3);
+    expect(totals.get(keyOf('2', 'ES-CT'))).toBe(1);
     expect(totals.get(keyOf('country', 'ES'))).toBe(4);
     expect(totals.get(keyOf('country', 'FR'))).toBeUndefined();
     // Las dos filas sin delimitación conocida no cuentan, y se sabe cuántas son.
@@ -100,16 +129,16 @@ describe('agregado por delimitación subiendo por los antecesores', () => {
       chains,
     );
     expect(totals.get(keyOf('local', '28079'))).toBeCloseTo(300.5);
-    expect(totals.get(keyOf('2', 'ES30'))).toBeCloseTo(350.5);
+    expect(totals.get(keyOf('2', 'ES-MD'))).toBeCloseTo(350.5);
     expect(totals.get(keyOf('country', 'ES'))).toBeCloseTo(360.75);
   });
 
   it('un nivel repetido en la cadena no se cuenta dos veces y un campo ausente suma cero', () => {
-    const odd = new Map([['x', [{ level: '2', code: 'ES30' }, { level: '2', code: 'ES30' }]]]);
+    const odd = new Map([['x', [{ level: '2', code: 'ES-MD' }, { level: '2', code: 'ES-MD' }]]]);
     const { totals } = aggregateRows([row('1', { b: 'x' })], { boundaryField: 'b', aggregate: 'count' }, odd);
-    expect(totals.get(keyOf('2', 'ES30'))).toBe(1);
+    expect(totals.get(keyOf('2', 'ES-MD'))).toBe(1);
     const sum = aggregateRows([row('1', { b: 'x' })], { boundaryField: 'b', aggregate: 'sum', valueField: 'nada' }, odd);
-    expect(sum.totals.get(keyOf('2', 'ES30'))).toBe(0);
+    expect(sum.totals.get(keyOf('2', 'ES-MD'))).toBe(0);
   });
 
   it('acepta la delimitación como cadena o como objeto con id, y lista las distintas', () => {

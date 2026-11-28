@@ -105,7 +105,7 @@ describe('estilo de MapLibre construido en ejecución', () => {
       expect(layer['source-layer']).toBe('boundaries');
       expect(layer.filter).toEqual(NO_CODE_FILTER);
     }
-    expect(codeFilter('ES30')).toEqual(['==', ['get', 'code'], 'ES30']);
+    expect(codeFilter('ES-MD')).toEqual(['==', ['get', 'code'], 'ES-MD']);
     expect(codeFilter(null)).toEqual(NO_CODE_FILTER);
   });
 
@@ -121,16 +121,16 @@ describe('estilo de MapLibre construido en ejecución', () => {
 
   it('el relleno agrupa los códigos por paso de la paleta y deja el resto sin dato', () => {
     const steps = new Map([
-      ['ES30', 7],
-      ['ES51', 7],
-      ['ES11', 2],
+      ['ES-MD', 7],
+      ['ES-CT', 7],
+      ['ES-GA', 2],
     ]);
     expect(fillColorExpression(steps, colors)).toEqual([
       'match',
       ['get', 'code'],
-      ['ES11'],
+      ['ES-GA'],
       colors.sequential[1],
-      ['ES30', 'ES51'],
+      ['ES-CT', 'ES-MD'],
       colors.sequential[6],
       colors.missing,
     ]);
@@ -161,9 +161,9 @@ describe('estilo de MapLibre construido en ejecución', () => {
   });
 
   it('el filtro de la trama combina el del nivel (teselas) con «no tiene dato»; sin datos cubre todo el nivel', () => {
-    const steps = new Map([['ES30', 7], ['ES11', 2]]);
-    expect(missingFilter(vector, steps)).toEqual(['all', vectorFilter(vector as never), ['match', ['get', 'code'], ['ES11', 'ES30'], false, true]]);
-    expect(missingFilter(geojson, steps)).toEqual(['match', ['get', 'code'], ['ES11', 'ES30'], false, true]);
+    const steps = new Map([['ES-MD', 7], ['ES-GA', 2]]);
+    expect(missingFilter(vector, steps)).toEqual(['all', vectorFilter(vector as never), ['match', ['get', 'code'], ['ES-GA', 'ES-MD'], false, true]]);
+    expect(missingFilter(geojson, steps)).toEqual(['match', ['get', 'code'], ['ES-GA', 'ES-MD'], false, true]);
     expect(missingFilter(geojson, new Map())).toBeUndefined();
     expect(missingFilter(vector, new Map())).toEqual(vectorFilter(vector as never));
     // Con datos, la capa lleva el filtro del nivel y «sin dato» (también en teselas vectoriales).

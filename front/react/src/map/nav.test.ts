@@ -7,7 +7,6 @@ import {
   levelStem,
   mapLayoutOf,
   navParams,
-  parentCandidates,
   parseNav,
   resolveEntry,
   sameNav,
@@ -35,8 +34,8 @@ const view: MapViewDef = {
 
 describe('estado del mapa en la URL', () => {
   it('lee nivel y código; un nivel desconocido, el mundo o un nivel sin código vuelven al mundo', () => {
-    expect(parseNav(view, { level: 'region', code: 'ES30' })).toEqual({ index: 2, code: 'ES30' });
-    expect(parseNav(view, { level: 'city', code: ' ES300 ' })).toEqual({ index: 3, code: 'ES300' });
+    expect(parseNav(view, { level: 'region', code: 'ES-MD' })).toEqual({ index: 2, code: 'ES-MD' });
+    expect(parseNav(view, { level: 'city', code: ' 28 ' })).toEqual({ index: 3, code: '28' });
     expect(parseNav(view, { level: 'world', code: 'ES' })).toEqual({ index: 0, code: null });
     expect(parseNav(view, { level: 'galaxia', code: 'ES' })).toEqual({ index: 0, code: null });
     expect(parseNav(view, { level: 'country' })).toEqual({ index: 0, code: null });
@@ -62,17 +61,15 @@ describe('estado del mapa en la URL', () => {
   it('el fichero de cada nivel es world o <nivel>-<código del padre>', () => {
     expect(levelStem(view.levels[0]!, 0, null)).toBe('world');
     expect(levelStem(view.levels[1]!, 1, 'ES')).toBe('country-ES');
-    expect(levelStem(view.levels[3]!, 3, 'ES300')).toBe('city-ES300');
-    expect(geojsonUrlFor('/geo/{level}.geojson', view, { index: 2, code: 'ES30' })).toBe('/geo/region-ES30.geojson');
+    expect(levelStem(view.levels[3]!, 3, '28')).toBe('city-28');
+    expect(geojsonUrlFor('/geo/{level}.geojson', view, { index: 2, code: 'ES-MD' })).toBe('/geo/region-ES-MD.geojson');
     expect(geojsonUrlFor('/geo/{level}.geojson', view, { index: 0, code: null })).toBe('/geo/world.geojson');
     expect(geojsonUrlFor('/geo/fijo.geojson', view, { index: 1, code: 'ES' })).toBe('/geo/fijo.geojson');
   });
 
-  it('niveles siguientes, padres posibles por código y comparación', () => {
+  it('niveles siguientes y comparación', () => {
     expect(childLevel(view, 0)?.id).toBe('country');
     expect(childLevel(view, 3)).toBeUndefined();
-    expect(parentCandidates('ES300')).toEqual(['ES30', 'ES3', 'ES']);
-    expect(parentCandidates('ES')).toEqual([]);
     expect(sameNav({ index: 1, code: 'ES' }, { index: 1, code: 'ES' })).toBe(true);
     expect(sameNav({ index: 1, code: 'ES' }, { index: 2, code: 'ES' })).toBe(false);
   });
@@ -96,10 +93,10 @@ describe('niveles con una sola delimitación (M-4, Q-10)', () => {
   // Lo que hay en cada nivel al abrir un lugar, como los ficheros de la demo: la comunidad de Madrid sólo tiene
   // la provincia de Madrid (con municipios); Cataluña tiene cuatro provincias.
   const data: Record<string, EntryFeature[]> = {
-    '2:ES30': [feature('ES300', 'Madrid')],
-    '2:ES51': [feature('ES511', 'Barcelona'), feature('ES512', 'Girona', false), feature('ES513', 'Lleida', false), feature('ES514', 'Tarragona', false)],
+    '2:ES-MD': [feature('28', 'Madrid')],
+    '2:ES-CT': [feature('08', 'Barcelona'), feature('17', 'Girona', false), feature('25', 'Lleida', false), feature('43', 'Tarragona', false)],
     '2:ES12': [feature('ES120', 'Asturias', false)],
-    '3:ES300': [feature('28079', 'Madrid', false), feature('28005', 'Alcalá', false)],
+    '3:28': [feature('28079', 'Madrid', false), feature('28005', 'Alcalá', false)],
   };
   const calls: string[] = [];
   const load = async (nav: MapNav) => {
@@ -111,29 +108,29 @@ describe('niveles con una sola delimitación (M-4, Q-10)', () => {
   it('se salta por omisión: la única provincia con detalle lleva directa a los municipios, y la miga saltada lo dice', async () => {
     calls.length = 0;
     expect(skipsSingleLevels(view)).toBe(true);
-    const result = await resolveEntry(view, entered(2, 'ES30', 'Comunidad de Madrid'), load);
-    expect(result.nav).toEqual({ index: 3, code: 'ES300' });
+    const result = await resolveEntry(view, entered(2, 'ES-MD', 'Comunidad de Madrid'), load);
+    expect(result.nav).toEqual({ index: 3, code: '28' });
     expect(result.crumbs).toEqual([
-      { index: 2, code: 'ES30', name: 'Comunidad de Madrid', bbox: box, skipped: true },
-      { index: 3, code: 'ES300', name: 'Madrid', bbox: box },
+      { index: 2, code: 'ES-MD', name: 'Comunidad de Madrid', bbox: box, skipped: true },
+      { index: 3, code: '28', name: 'Madrid', bbox: box },
     ]);
     // Mira el nivel de las provincias y, como el siguiente no tiene nivel debajo, no mira más.
-    expect(calls).toEqual(['2:ES30']);
+    expect(calls).toEqual(['2:ES-MD']);
   });
 
   it('con skipSingle: false no se salta nada y ni siquiera mira el nivel', async () => {
     calls.length = 0;
     const conserved: MapViewDef = { ...view, skipSingle: false };
     expect(skipsSingleLevels(conserved)).toBe(false);
-    const result = await resolveEntry(conserved, entered(2, 'ES30', 'Comunidad de Madrid'), load);
-    expect(result.nav).toEqual({ index: 2, code: 'ES30' });
-    expect(result.crumbs).toEqual([entered(2, 'ES30', 'Comunidad de Madrid')]);
+    const result = await resolveEntry(conserved, entered(2, 'ES-MD', 'Comunidad de Madrid'), load);
+    expect(result.nav).toEqual({ index: 2, code: 'ES-MD' });
+    expect(result.crumbs).toEqual([entered(2, 'ES-MD', 'Comunidad de Madrid')]);
     expect(calls).toEqual([]);
   });
 
   it('un nivel con varias delimitaciones se enseña, y uno con una sola sin detalle también (no hay a dónde bajar)', async () => {
-    const catalonia = await resolveEntry(view, entered(2, 'ES51', 'Cataluña'), load);
-    expect(catalonia.nav).toEqual({ index: 2, code: 'ES51' });
+    const catalonia = await resolveEntry(view, entered(2, 'ES-CT', 'Cataluña'), load);
+    expect(catalonia.nav).toEqual({ index: 2, code: 'ES-CT' });
     expect(catalonia.crumbs).toHaveLength(1);
     expect(catalonia.crumbs[0]!.skipped).toBeUndefined();
     const asturias = await resolveEntry(view, entered(2, 'ES12', 'Asturias'), load);
@@ -150,16 +147,16 @@ describe('niveles con una sola delimitación (M-4, Q-10)', () => {
 
   it('puede saltar varios niveles seguidos y nunca pasa del último', async () => {
     const chain: Record<string, EntryFeature[]> = {
-      '1:ES': [feature('ES30', 'Comunidad de Madrid')],
-      '2:ES30': [feature('ES300', 'Madrid')],
-      '3:ES300': [feature('28079', 'Madrid', true)],
+      '1:ES': [feature('ES-MD', 'Comunidad de Madrid')],
+      '2:ES-MD': [feature('28', 'Madrid')],
+      '3:28': [feature('28079', 'Madrid', true)],
     };
     const result = await resolveEntry(view, entered(1, 'ES', 'España'), async (nav) => chain[`${nav.index}:${nav.code}`] ?? null);
-    expect(result.nav).toEqual({ index: 3, code: 'ES300' });
+    expect(result.nav).toEqual({ index: 3, code: '28' });
     expect(result.crumbs.map((c) => [c.code, c.skipped === true])).toEqual([
       ['ES', true],
-      ['ES30', true],
-      ['ES300', false],
+      ['ES-MD', true],
+      ['28', false],
     ]);
   });
 
@@ -167,12 +164,12 @@ describe('niveles con una sola delimitación (M-4, Q-10)', () => {
     const crumbs: Crumb[] = [
       { index: 0, code: null, name: 'Mundo' },
       { index: 1, code: 'ES', name: 'España' },
-      { index: 2, code: 'ES30', name: 'Comunidad de Madrid', skipped: true },
-      { index: 3, code: 'ES300', name: 'Madrid' },
+      { index: 2, code: 'ES-MD', name: 'Comunidad de Madrid', skipped: true },
+      { index: 3, code: '28', name: 'Madrid' },
     ];
     expect(upTarget(crumbs)).toBe(1);
     expect(upTarget(crumbs.slice(0, 2))).toBe(0);
     expect(upTarget(crumbs.slice(0, 1))).toBe(-1);
-    expect(upTarget([{ index: 0, code: null, name: 'Mundo' }, { index: 1, code: 'ES', name: 'España', skipped: true }, { index: 2, code: 'ES30', name: 'x' }])).toBe(0);
+    expect(upTarget([{ index: 0, code: null, name: 'Mundo' }, { index: 1, code: 'ES', name: 'España', skipped: true }, { index: 2, code: 'ES-MD', name: 'x' }])).toBe(0);
   });
 });

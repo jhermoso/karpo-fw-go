@@ -36,7 +36,7 @@ export const LEVEL_ZOOMS = {
   local: [0, 8],
 };
 /** Propiedades que viajan en la tesela (todas de texto). */
-export const PROPERTY_KEYS = ['code', 'name', 'shortName', 'level', 'parentCode', 'hasChildren', 'alpha2', 'alpha3', 'nutsCode', 'lauCode', 'ineCode'];
+export const PROPERTY_KEYS = ['code', 'name', 'shortName', 'level', 'kind', 'parentCode', 'hasChildren', 'lauCode'];
 
 const MAX_LAT = 85.0511287798066;
 

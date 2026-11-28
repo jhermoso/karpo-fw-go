@@ -40,7 +40,7 @@ describe('wrapLines', () => {
 });
 
 describe('fitLabel', () => {
-  const texts = { name: 'Comunidad Foral de Navarra', shortName: 'Navarra', code: 'ES22', value: '12' };
+  const texts = { name: 'Comunidad Foral de Navarra', shortName: 'Navarra', code: 'ES-NA', value: '12' };
 
   it('usa el nombre completo, partido, si cabe', () => {
     const fit = fitLabel(texts, meter, { width: 200, height: 80 })!;
@@ -54,8 +54,8 @@ describe('fitLabel', () => {
   it('cae al nombre corto y luego al código cuando el largo no cabe', () => {
     const narrow = fitLabel(texts, meter, { width: 90, height: 80 })!;
     expect(narrow).toMatchObject({ kind: 'short', lines: ['Navarra'] });
-    const tiny = fitLabel(texts, meter, { width: 52, height: 80 })!;
-    expect(tiny).toMatchObject({ kind: 'code', lines: ['ES22'] });
+    const tiny = fitLabel(texts, meter, { width: 60, height: 80 })!;
+    expect(tiny).toMatchObject({ kind: 'code', lines: ['ES-NA'] });
     expect(fitLabel(texts, meter, { width: 30, height: 80 })).toBeNull();
   });
 
@@ -76,15 +76,15 @@ describe('fitLabel', () => {
   });
 
   it('sin variantes repetidas: si el corto es igual al largo, no se prueba dos veces', () => {
-    expect(labelVariants({ name: 'Madrid', shortName: 'Madrid', code: 'ES30' }).map((v) => v.kind)).toEqual(['full', 'code']);
+    expect(labelVariants({ name: 'Madrid', shortName: 'Madrid', code: 'ES-MD' }).map((v) => v.kind)).toEqual(['full', 'code']);
     expect(labelVariants({ name: 'Madrid', shortName: '', code: '' }).map((v) => v.kind)).toEqual(['full']);
   });
 });
 
 describe('criterio único por nivel (R3-4, M-6)', () => {
-  const big = { name: 'Comunidad Foral de Navarra', shortName: 'Navarra', code: 'ES22', value: '' };
-  const small = { name: 'Comunidad Valenciana', shortName: 'Valencia', code: 'ES52', value: '' };
-  const tiny = { name: 'La Rioja', shortName: '', code: 'ES23', value: '' };
+  const big = { name: 'Comunidad Foral de Navarra', shortName: 'Navarra', code: 'ES-NA', value: '' };
+  const small = { name: 'Comunidad Valenciana', shortName: 'Valencia', code: 'ES-VC', value: '' };
+  const tiny = { name: 'La Rioja', shortName: '', code: 'ES-RI', value: '' };
 
   it('una mezcla de tamaños produce un único kind: el más corto de los elegidos', () => {
     const fits = [
@@ -106,7 +106,7 @@ describe('criterio único por nivel (R3-4, M-6)', () => {
   it('con `only` sólo se prueba esa variante: el código sigue valiendo aunque el nombre completo cupiera', () => {
     const wide = { width: 200, height: 80 };
     expect(fitLabel(big, meter, wide)!.kind).toBe('full');
-    expect(fitLabel(big, meter, wide, 'code')).toMatchObject({ kind: 'code', lines: ['ES22'] });
+    expect(fitLabel(big, meter, wide, 'code')).toMatchObject({ kind: 'code', lines: ['ES-NA'] });
     expect(fitLabel(big, meter, wide, 'short')).toMatchObject({ kind: 'short', lines: ['Navarra'] });
     // Si no cabe esa variante no se cae a otra: sin rótulo.
     expect(fitLabel(big, meter, { width: 52, height: 80 }, 'full')).toBeNull();
@@ -115,7 +115,7 @@ describe('criterio único por nivel (R3-4, M-6)', () => {
   it('sin nombre corto la variante «corta» es el nombre: todas las delimitaciones admiten la misma variante', () => {
     expect(textOfKind(tiny, 'short')).toBe('La Rioja');
     expect(textOfKind(tiny, 'full')).toBe('La Rioja');
-    expect(textOfKind(tiny, 'code')).toBe('ES23');
+    expect(textOfKind(tiny, 'code')).toBe('ES-RI');
     expect(fitLabel(tiny, meter, { width: 200, height: 80 }, 'short')).toMatchObject({ kind: 'short', lines: ['La Rioja'] });
   });
 });

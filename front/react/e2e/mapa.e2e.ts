@@ -146,7 +146,7 @@ e2eSuite('mapa', ({ open }) => {
     await clickDataPolygon(page);
     await attr(mapSection(page), 'data-kx-level').toBe('city');
     await route(page).toMatch(/level=city/);
-    await route(page).toMatch(/code=ES300/);
+    await route(page).toMatch(/code=28/);
     await poll(() => trail(page)).toBe('Mundo › España › Comunidad de Madrid › Madrid');
     await text(page.getByRole('status').filter({ hasText: /delimitaciones/ })).toBe('Ciudad: 14 delimitaciones.');
     // La miga saltada nombra el lugar pero no es un botón; las demás sí lo son.
@@ -167,7 +167,7 @@ e2eSuite('mapa', ({ open }) => {
   });
 
   it('una región con varias provincias (Cataluña) sí se enseña: país → región → ciudad', async () => {
-    const { page } = await open({ path: '/facility?view=map&level=region&code=ES51', ready: READY });
+    const { page } = await open({ path: '/facility?view=map&level=region&code=ES-CT', ready: READY });
     await attr(mapSection(page), 'data-kx-level').toBe('region');
     await poll(() => trail(page)).toBe('Mundo › España › Cataluña');
     await text(page.getByRole('status').filter({ hasText: /delimitaciones/ })).toBe('Región: 4 delimitaciones.');
@@ -176,7 +176,7 @@ e2eSuite('mapa', ({ open }) => {
 
     await clickDataPolygon(page);
     await attr(mapSection(page), 'data-kx-level').toBe('city');
-    await route(page).toMatch(/code=ES511/);
+    await route(page).toMatch(/code=08/);
     await poll(() => trail(page)).toBe('Mundo › España › Cataluña › Barcelona');
     await page.keyboard.press('Escape');
     await attr(mapSection(page), 'data-kx-level').toBe('region');
@@ -186,10 +186,10 @@ e2eSuite('mapa', ({ open }) => {
   it('entrar por la URL en un nivel de un solo elemento (Madrid) redirige al siguiente con `replace`: «Atrás» no rebota (R3-4, M-5)', async () => {
     const { page, go } = await open({ path: '/facility?view=map&level=world', ready: READY });
     // Como un enlace o un favorito: una entrada de historial nueva con la URL del nivel de la provincia de Madrid.
-    await go('/facility?view=map&level=region&code=ES30', READY);
+    await go('/facility?view=map&level=region&code=ES-MD', READY);
     await attr(mapSection(page), 'data-kx-level').toBe('city');
     await route(page).toMatch(/level=city/);
-    await route(page).toMatch(/code=ES300/);
+    await route(page).toMatch(/code=28/);
     await route(page).not.toMatch(/level=region/);
     await poll(() => trail(page)).toBe('Mundo › España › Comunidad de Madrid › Madrid');
     await text(page.getByRole('status').filter({ hasText: /delimitaciones/ })).toBe('Ciudad: 14 delimitaciones.');
@@ -199,8 +199,8 @@ e2eSuite('mapa', ({ open }) => {
     await poll(() => page.evaluate(() => window.location.search)).not.toMatch(/level=region|level=city/);
 
     // Y al abrir la página directamente en esa URL pasa lo mismo, sin pintar nunca el cuadrado de un solo elemento.
-    await go('/facility?view=map&level=region&code=ES30&layout=list', READY);
-    await route(page).toMatch(/level=city.*code=ES300|code=ES300.*level=city/);
+    await go('/facility?view=map&level=region&code=ES-MD&layout=list', READY);
+    await route(page).toMatch(/level=city.*code=28|code=28.*level=city/);
     await route(page).toMatch(/layout=list/);
   });
 
@@ -216,7 +216,7 @@ e2eSuite('mapa', ({ open }) => {
         if (section?.getAttribute('data-kx-ready') === 'true' && level && seen.at(-1) !== level) seen.push(level);
       }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-kx-ready', 'data-kx-level'] });
     });
-    await go('/facility?view=map&level=region&code=ES30', READY);
+    await go('/facility?view=map&level=region&code=ES-MD', READY);
     await attr(mapSection(page), 'data-kx-level').toBe('city');
     const levels = await page.evaluate(() => (window as unknown as { __kxLevels: string[] }).__kxLevels);
     expect(levels).not.toContain('region');
@@ -259,7 +259,7 @@ e2eSuite('mapa', ({ open }) => {
   });
 
   it('una URL directa abre el nivel y reconstruye las migas; las migas son enlaces para subir', async () => {
-    const { page } = await open({ path: '/facility?view=map&level=city&code=ES300', ready: READY });
+    const { page } = await open({ path: '/facility?view=map&level=city&code=28', ready: READY });
     await attr(mapSection(page), 'data-kx-level').toBe('city');
     await poll(() => trail(page)).toBe('Mundo › España › Comunidad de Madrid › Madrid');
 
@@ -347,7 +347,7 @@ e2eSuite('mapa', ({ open }) => {
   });
 
   it('en el nivel de ciudad de una provincia (14 municipios) también se rotula casi todo', async () => {
-    const { page } = await open({ path: '/facility?view=map&level=city&code=ES511', ready: READY });
+    const { page } = await open({ path: '/facility?view=map&level=city&code=08', ready: READY });
     await poll(() => page.locator('.kx-map-label:not([hidden])').count()).toBeGreaterThanOrEqual(Math.ceil(14 * 0.9));
     const overflow = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('.kx-map-label')]
@@ -401,7 +401,7 @@ e2eSuite('mapa', ({ open }) => {
 
   it('los geodatos salen del propio origen: GeoJSON por nivel y un .pmtiles alojado por el despliegue', async () => {
     const { page, go } = await open({ path: '/facility?view=map&level=world', ready: READY });
-    await go('/facility?view=map&level=city&code=ES300', READY);
+    await go('/facility?view=map&level=city&code=28', READY);
     await attr(mapSection(page), 'data-kx-level').toBe('city');
 
     const geo = (await page.requests()).map((request) => new URL(request.url())).filter((url) => url.pathname.startsWith('/geo/'));
