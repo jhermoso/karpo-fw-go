@@ -1,0 +1,7 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"code":"02","name":"Albacete","level":"3","kind":"province","parentCode":"ES-CM","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-3.775,40.725],[-2.825,40.725],[-2.825,41.775],[-3.775,41.775],[-3.775,40.725]]]}},
+{"type":"Feature","properties":{"code":"13","name":"Ciudad Real","level":"3","kind":"province","parentCode":"ES-CM","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-2.775,40.725],[-1.825,40.725],[-1.825,41.775],[-2.775,41.775],[-2.775,40.725]]]}},
+{"type":"Feature","properties":{"code":"16","name":"Cuenca","level":"3","kind":"province","parentCode":"ES-CM","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-1.775,40.725],[-0.825,40.725],[-0.825,41.775],[-1.775,41.775],[-1.775,40.725]]]}},
+{"type":"Feature","properties":{"code":"19","name":"Guadalajara","level":"3","kind":"province","parentCode":"ES-CM","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-3.775,39.625],[-2.325,39.625],[-2.325,40.675],[-3.775,40.675],[-3.775,39.625]]]}},
+{"type":"Feature","properties":{"code":"45","name":"Toledo","level":"3","kind":"province","parentCode":"ES-CM","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-2.275,39.625],[-0.825,39.625],[-0.825,40.675],[-2.275,40.675],[-2.275,39.625]]]}}
+]}

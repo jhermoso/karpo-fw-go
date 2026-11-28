@@ -56,7 +56,8 @@
     "prepublishOnly": "node scripts/no-publish.mjs",
     "icons:gen": "node scripts/gen-icons.mjs",
     "i18n:demo": "node scripts/gen-demo-i18n.mjs",
-    "presupuesto": "node scripts/presupuesto.mjs"
+    "presupuesto": "node scripts/presupuesto.mjs",
+    "mutacion": "stryker run"
   },
   "peerDependencies": {
     "react": ">=19.2.7",
@@ -92,6 +93,8 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@phosphor-icons/react": "2.1.10",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",

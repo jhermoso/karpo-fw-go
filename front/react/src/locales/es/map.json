@@ -31,6 +31,7 @@
   },
   "unplaced_one": "{{count}} registro sin delimitación conocida no se cuenta.",
   "unplaced_other": "{{count}} registros sin delimitación conocida no se cuentan.",
+  "attribution": "Datos: {{text}}",
   "schematic": {
     "notice": "Geometría esquemática de demostración",
     "source": "Fuente: {{source}}"

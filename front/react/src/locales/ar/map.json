@@ -39,6 +39,7 @@
   "unplaced_few": "{{count}} سجلات بلا حدّ إداري معروف لا تُحتسب.",
   "unplaced_many": "{{count}} سجلًا بلا حدّ إداري معروف لا تُحتسب.",
   "unplaced_other": "{{count}} سجل بلا حدّ إداري معروف لا تُحتسب.",
+  "attribution": "البيانات: {{text}}",
   "schematic": {
     "notice": "هندسة تخطيطية للعرض التوضيحي",
     "source": "المصدر: {{source}}"

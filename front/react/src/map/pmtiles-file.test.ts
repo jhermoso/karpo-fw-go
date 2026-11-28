@@ -7,6 +7,7 @@ import { PMTiles, zxyToTileId as libraryTileId, type RangeResponse, type Source 
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error -- script de Node en JS sin declaraciones de tipos
 import * as builder from '../../scripts/build-pmtiles.mjs';
+import { decodeTile } from '../test/mvt';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const FILE = resolve(ROOT, 'demo/public/geo/karpo-demo.pmtiles');
@@ -18,111 +19,6 @@ function memorySource(bytes: Uint8Array): Source {
       data: bytes.buffer.slice(bytes.byteOffset + offset, bytes.byteOffset + offset + length) as ArrayBuffer,
     }),
   };
-}
-
-// --- Lector mínimo de MVT (sólo para comprobar lo que escribe el codificador) ---------------------
-
-interface DecodedFeature {
-  type: number;
-  properties: Record<string, string>;
-  rings: [number, number][][];
-}
-interface DecodedLayer {
-  name: string;
-  extent: number;
-  version: number;
-  features: DecodedFeature[];
-}
-
-function readVarint(bytes: Uint8Array, at: { i: number }): number {
-  let result = 0;
-  let shift = 0;
-  for (;;) {
-    const byte = bytes[at.i++]!;
-    result += (byte & 0x7f) * 2 ** shift;
-    if ((byte & 0x80) === 0) return result;
-    shift += 7;
-  }
-}
-
-function fields(bytes: Uint8Array): { field: number; wire: number; value: number | Uint8Array }[] {
-  const at = { i: 0 };
-  const out: { field: number; wire: number; value: number | Uint8Array }[] = [];
-  while (at.i < bytes.length) {
-    const key = readVarint(bytes, at);
-    const field = key >> 3;
-    const wire = key & 7;
-    if (wire === 0) out.push({ field, wire, value: readVarint(bytes, at) });
-    else if (wire === 2) {
-      const length = readVarint(bytes, at);
-      out.push({ field, wire, value: bytes.slice(at.i, at.i + length) });
-      at.i += length;
-    } else throw new Error(`tipo de campo ${wire} no esperado`);
-  }
-  return out;
-}
-
-function packed(bytes: Uint8Array): number[] {
-  const at = { i: 0 };
-  const out: number[] = [];
-  while (at.i < bytes.length) out.push(readVarint(bytes, at));
-  return out;
-}
-
-const unzigzag = (n: number) => (n >> 1) ^ -(n & 1);
-
-function decodeGeometry(commands: number[]): [number, number][][] {
-  const rings: [number, number][][] = [];
-  let x = 0;
-  let y = 0;
-  let i = 0;
-  let ring: [number, number][] = [];
-  while (i < commands.length) {
-    const command = commands[i++]! & 7;
-    const count = commands[i - 1]! >> 3;
-    if (command === 7) {
-      rings.push(ring);
-      ring = [];
-      continue;
-    }
-    for (let k = 0; k < count; k += 1) {
-      x += unzigzag(commands[i++]!);
-      y += unzigzag(commands[i++]!);
-      ring.push([x, y]);
-    }
-  }
-  return rings;
-}
-
-function decodeTile(bytes: Uint8Array): DecodedLayer[] {
-  return fields(bytes)
-    .filter((f) => f.field === 3)
-    .map((layerField) => {
-      const parts = fields(layerField.value as Uint8Array);
-      const keys = parts.filter((p) => p.field === 3).map((p) => Buffer.from(p.value as Uint8Array).toString('utf8'));
-      const values = parts
-        .filter((p) => p.field === 4)
-        .map((p) => Buffer.from(fields(p.value as Uint8Array)[0]!.value as Uint8Array).toString('utf8'));
-      const features = parts
-        .filter((p) => p.field === 2)
-        .map((featureField) => {
-          const feature = fields(featureField.value as Uint8Array);
-          const tags = packed(feature.find((f) => f.field === 2)!.value as Uint8Array);
-          const properties: Record<string, string> = {};
-          for (let i = 0; i < tags.length; i += 2) properties[keys[tags[i]!]!] = values[tags[i + 1]!]!;
-          return {
-            type: feature.find((f) => f.field === 3)!.value as number,
-            properties,
-            rings: decodeGeometry(packed(feature.find((f) => f.field === 4)!.value as Uint8Array)),
-          };
-        });
-      return {
-        name: Buffer.from(parts.find((p) => p.field === 1)!.value as Uint8Array).toString('utf8'),
-        extent: parts.find((p) => p.field === 5)!.value as number,
-        version: parts.find((p) => p.field === 15)!.value as number,
-        features,
-      };
-    });
 }
 
 const area = (ring: [number, number][]) => builder.signedArea(ring) as number;
@@ -171,7 +67,9 @@ describe('karpo-demo.pmtiles leído con la clase PMTiles', () => {
     expect(layer!.version).toBe(2);
     expect(layer!.features.filter((f) => f.properties.level === 'country').length).toBeGreaterThanOrEqual(240);
     const spain = layer!.features.find((f) => f.properties.code === 'ES')!;
-    expect(spain.properties).toMatchObject({ code: 'ES', level: 'country', alpha2: 'ES', hasChildren: 'true' });
+    expect(spain.properties).toMatchObject({ code: 'ES', level: 'country', kind: 'country', hasChildren: 'true' });
+    // Las claves son las de la API (B-2): sin los códigos NUTS ni ISO alfa-3 de antes.
+    expect(layer!.features.every((f) => !('nutsCode' in f.properties) && !('alpha2' in f.properties) && !('ineCode' in f.properties))).toBe(true);
     expect(spain.properties.name).toBeTruthy();
     // Sólo polígonos; el anillo exterior con orientación positiva (fórmula del agrimensor).
     expect(layer!.features.every((f) => f.type === 3)).toBe(true);
@@ -201,11 +99,11 @@ describe('karpo-demo.pmtiles leído con la clase PMTiles', () => {
     expect(z0.some((f) => f.properties.level === 'country' && f.properties.code === 'ES')).toBe(true);
     expect(z0.some((f) => f.properties.level === '2' && f.properties.parentCode === 'ES')).toBe(true);
     const z4 = await tileAt(4);
-    expect(z4.some((f) => f.properties.level === '2' && f.properties.code === 'ES30')).toBe(true);
+    expect(z4.some((f) => f.properties.level === '2' && f.properties.code === 'ES-MD')).toBe(true);
     expect(z4.some((f) => f.properties.level === 'country')).toBe(true);
     const z7 = await tileAt(7);
-    expect(z7.some((f) => f.properties.level === '3' && f.properties.parentCode === 'ES30')).toBe(true);
-    expect(z7.some((f) => f.properties.level === 'local' && f.properties.parentCode === 'ES300')).toBe(true);
+    expect(z7.some((f) => f.properties.level === '3' && f.properties.parentCode === 'ES-MD')).toBe(true);
+    expect(z7.some((f) => f.properties.level === 'local' && f.properties.parentCode === '28')).toBe(true);
     expect(z7.some((f) => f.properties.level === 'country')).toBe(false);
   });
 

@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"code":"03","name":"Alicante/Alacant","shortName":"Alicante","level":"3","kind":"province","parentCode":"ES-VC","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-0.775,39.625],[0.175,39.625],[0.175,41.775],[-0.775,41.775],[-0.775,39.625]]]}},
+{"type":"Feature","properties":{"code":"12","name":"Castellón/Castelló","shortName":"Castellón","level":"3","kind":"province","parentCode":"ES-VC","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[0.225,39.625],[1.175,39.625],[1.175,41.775],[0.225,41.775],[0.225,39.625]]]}},
+{"type":"Feature","properties":{"code":"46","name":"Valencia/València","shortName":"Valencia","level":"3","kind":"province","parentCode":"ES-VC","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[1.225,39.625],[2.175,39.625],[2.175,41.775],[1.225,41.775],[1.225,39.625]]]}}
+]}

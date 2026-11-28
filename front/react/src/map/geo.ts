@@ -8,7 +8,7 @@ export type BBox = [number, number, number, number];
 export type LngLat = [number, number];
 
 export interface GeoFeature {
-  /** Identidad de la delimitación: ISO alfa-2 (países), `nutsCode`, `lauCode`/`ineCode`. */
+  /** Identidad de la delimitación (`code` de la API): ISO alfa-2 (países), ISO 3166-2 (comunidades), INE (provincias y municipios), NUTS 3 (islas). */
   code: string;
   name: string;
   /** Nombre corto para el rótulo cuando el largo no cabe (M-3); vacío si la geometría no lo trae. */
@@ -140,7 +140,8 @@ function text(value: unknown): string {
   return value === undefined || value === null ? '' : String(value);
 }
 
-function truthy(value: unknown): boolean {
+/** Un booleano de una propiedad de la geometría (las teselas lo traen como `true`, `"true"` o `1`). */
+export function truthy(value: unknown): boolean {
   return value === true || value === 'true' || value === '1' || value === 1;
 }
 

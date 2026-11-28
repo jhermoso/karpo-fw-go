@@ -93,13 +93,13 @@ describe('geometría de las delimitaciones', () => {
 
   it('lee el nombre corto de la geometría (vacío si no lo trae)', () => {
     const spain = featuresFromCollection(geo('country-ES.geojson'));
-    expect(spain.find((f) => f.code === 'ES22')).toMatchObject({ name: 'Comunidad Foral de Navarra', shortName: 'Navarra' });
-    expect(spain.find((f) => f.code === 'ES61')!.shortName).toBe('');
+    expect(spain.find((f) => f.code === 'ES-NA')).toMatchObject({ name: 'Comunidad Foral de Navarra', shortName: 'Navarra' });
+    expect(spain.find((f) => f.code === 'ES-AN')!.shortName).toBe('');
     const world = featuresFromCollection(geo('world.geojson'));
     expect(world.every((f) => f.shortName === '')).toBe(true);
     // También llega por las teselas vectoriales.
     const [found] = featuresFromRendered([
-      { properties: { code: 'ES22', name: 'Comunidad Foral de Navarra', shortName: 'Navarra', level: '2' }, geometry: square(-2, 42, -1, 43) },
+      { properties: { code: 'ES-NA', name: 'Comunidad Foral de Navarra', shortName: 'Navarra', level: '2' }, geometry: square(-2, 42, -1, 43) },
     ]);
     expect(found!.shortName).toBe('Navarra');
   });
@@ -122,7 +122,7 @@ describe('geometría de las delimitaciones', () => {
     expect(displayName({ code: 'ES', name: 'Spain', level: 'country' }, 'es')).toBe('España');
     expect(displayName({ code: 'ES', name: 'Spain', level: 'country' }, 'en')).toBe('Spain');
     expect(displayName({ code: 'DE', name: 'Germany', level: 'country' }, 'es')).toBe('Alemania');
-    expect(displayName({ code: 'ES30', name: 'Comunidad de Madrid', level: '2' }, 'en')).toBe('Comunidad de Madrid');
+    expect(displayName({ code: 'ES-MD', name: 'Comunidad de Madrid', level: '2' }, 'en')).toBe('Comunidad de Madrid');
     expect(displayName({ code: 'XX', name: 'Inventado', level: 'country' }, 'es')).toBeTruthy();
   });
 });

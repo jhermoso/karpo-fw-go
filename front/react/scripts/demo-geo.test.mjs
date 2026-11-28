@@ -66,17 +66,64 @@ describe('nombres cortos para los rótulos (M-3)', () => {
       expect(f.properties.shortName.length).toBeLessThan(f.properties.name.length);
       expect(f.properties.shortName.length).toBeLessThanOrEqual(14);
     }
-    const navarra = read('country-ES.geojson').features.find((f) => f.properties.code === 'ES22');
+    const navarra = read('country-ES.geojson').features.find((f) => f.properties.code === 'ES-NA');
     expect(navarra.properties).toMatchObject({ name: 'Comunidad Foral de Navarra', shortName: 'Navarra' });
     // Las comunidades con nombre corto de por sí no llevan alias.
-    expect(read('country-ES.geojson').features.find((f) => f.properties.code === 'ES61').properties.shortName).toBeUndefined();
+    expect(read('country-ES.geojson').features.find((f) => f.properties.code === 'ES-AN').properties.shortName).toBeUndefined();
   });
 
   it('los nombres largos de las comunidades y municipios de la muestra tienen alias', () => {
     const long = (fc) => fc.features.filter((f) => f.properties.name.length > 14 && !f.properties.shortName).map((f) => f.properties.name);
     expect(long(read('country-ES.geojson'))).toEqual([]);
-    expect(long(read('city-ES300.geojson'))).toEqual([]);
-    expect(long(read('city-ES511.geojson'))).toEqual([]);
+    expect(long(read('city-28.geojson'))).toEqual([]);
+    expect(long(read('city-08.geojson'))).toEqual([]);
+  });
+});
+
+describe('claves del mapa (B-2): las de la API de geografía', () => {
+  const all = index.files.flatMap((entry) => read(entry.file).features.map((f) => ({ file: entry.file, ...f.properties })));
+
+  it('cada entidad lleva su clase y ninguna los códigos de antes (NUTS, ISO alfa-2/3, INE)', () => {
+    for (const p of all) {
+      expect(['country', 'region', 'province', 'island', 'municipality']).toContain(p.kind);
+      expect(p).not.toHaveProperty('nutsCode');
+      expect(p).not.toHaveProperty('alpha2');
+      expect(p).not.toHaveProperty('alpha3');
+      expect(p).not.toHaveProperty('ineCode');
+    }
+  });
+
+  it('comunidades en ISO 3166-2, provincias en INE de 2 cifras, islas en NUTS 3 y municipios en INE de 5 cifras', () => {
+    const of = (kind) => all.filter((p) => p.kind === kind);
+    expect(of('region').length).toBe(19);
+    for (const p of of('region')) expect(p.code).toMatch(/^ES-[A-Z]{2}$/);
+    expect(of('province').length).toBe(49);
+    for (const p of of('province')) expect(p.code).toMatch(/^\d{2}$/);
+    expect(of('island').map((p) => p.code).sort()).toEqual(['ES531', 'ES532', 'ES533', 'ES703', 'ES704', 'ES705', 'ES706', 'ES707', 'ES708', 'ES709']);
+    for (const p of of('island')) expect(p.code).toMatch(/^ES[57]\d{2}$/);
+    expect(of('municipality').length).toBe(28);
+    for (const p of of('municipality')) expect(p).toMatchObject({ code: expect.stringMatching(/^\d{5}$/), lauCode: p.code });
+    // Las provincias insulares (07, 35, 38) no están en el mapa: las islas cuelgan de su comunidad.
+    expect(all.filter((p) => ['07', '35', '38'].includes(p.code))).toEqual([]);
+    for (const p of of('island')) expect(['ES-IB', 'ES-CN']).toContain(p.parentCode);
+  });
+
+  it('todo parentCode existe como code del nivel de arriba', () => {
+    const above = { 2: 'country', 3: '2', local: '3' };
+    const codesAt = (level) => new Set(all.filter((p) => p.level === level).map((p) => p.code));
+    for (const p of all) {
+      if (p.level === 'country') {
+        expect(p.parentCode).toBe('');
+        continue;
+      }
+      expect(codesAt(above[p.level]).has(p.parentCode), `${p.file} ${p.code}`).toBe(true);
+    }
+  });
+
+  it('los ficheros llevan la clave del padre: region-ES-MD, city-28', () => {
+    expect(index.files.map((f) => f.file)).toEqual(expect.arrayContaining(['country-ES.geojson', 'region-ES-MD.geojson', 'city-28.geojson', 'city-08.geojson']));
+    expect(index.files).toHaveLength(23);
+    expect(index.fileStem).toContain('region-ES-MD');
   });
 });
 
@@ -86,43 +133,43 @@ describe('casan con el conjunto de datos', () => {
     expect(codes(world)).toEqual(ds.countries.map((c) => c.alpha2).sort());
     for (const f of world.features) {
       const country = ds.countries.find((c) => c.alpha2 === f.properties.code);
-      expect(f.properties).toMatchObject({ name: country.name, level: 'country', alpha2: country.alpha2, alpha3: country.alpha3, parentCode: '' });
+      expect(f.properties).toMatchObject({ name: country.name, level: 'country', kind: 'country', parentCode: '' });
     }
     expect(world.features.filter((f) => f.properties.hasChildren).map((f) => f.properties.code)).toEqual(['ES']);
   });
 
-  it('España: las comunidades (NUTS 2) del conjunto, con su nombre', () => {
+  it('España: las comunidades del conjunto, con su clave y su nombre', () => {
     const fc = read('country-ES.geojson');
     const expected = ds.boundaries.filter((b) => b.level === '2');
-    expect(codes(fc)).toEqual(expected.map((b) => b.nutsCode).sort());
+    expect(codes(fc)).toEqual(expected.map((b) => b.code).sort());
     for (const f of fc.features) {
       expect(f.properties).toMatchObject({ level: '2', parentCode: 'ES', hasChildren: true });
-      expect(f.properties.name).toBe(expected.find((b) => b.nutsCode === f.properties.code).name);
+      expect(f.properties.name).toBe(expected.find((b) => b.code === f.properties.code).name);
     }
   });
 
-  it('cada comunidad tiene su fichero de provincias con los NUTS 3 del conjunto', () => {
-    const byId = new Map(ds.boundaries.map((b) => [b.id, b]));
+  it('cada comunidad tiene su fichero de provincias e islas con las claves del conjunto', () => {
     for (const region of ds.boundaries.filter((b) => b.level === '2')) {
-      const fc = read(`region-${region.nutsCode}.geojson`);
-      const children = ds.boundaries.filter((b) => b.level === '3' && byId.get(b.parent).nutsCode === region.nutsCode);
-      expect(codes(fc)).toEqual(children.map((b) => b.nutsCode).sort());
-      expect(fc.features.every((f) => f.properties.parentCode === region.nutsCode && f.properties.level === '3')).toBe(true);
+      const fc = read(`region-${region.code}.geojson`);
+      const children = ds.boundaries.filter((b) => b.level === '3' && b.parentCode === region.code);
+      expect(codes(fc)).toEqual(children.map((b) => b.code).sort());
+      expect(fc.features.every((f) => f.properties.parentCode === region.code && f.properties.level === '3')).toBe(true);
     }
   });
 
   it('los municipios de la muestra tienen elemento y sólo hay ficheros de Madrid y Barcelona', () => {
-    const byId = new Map(ds.boundaries.map((b) => [b.id, b]));
     const cityFiles = index.files.filter((f) => f.level === 'city').map((f) => f.code);
-    expect(cityFiles.sort()).toEqual(['ES300', 'ES511']);
-    for (const nuts3 of cityFiles) {
-      const fc = read(`city-${nuts3}.geojson`);
-      const children = ds.boundaries.filter((b) => b.level === 'local' && byId.get(b.parent).nutsCode === nuts3);
-      expect(codes(fc)).toEqual(children.map((b) => b.lauCode).sort());
-      for (const f of fc.features) expect(f.properties).toMatchObject({ level: 'local', parentCode: nuts3, lauCode: f.properties.code, ineCode: f.properties.code });
+    expect(cityFiles.sort()).toEqual(['08', '28']);
+    for (const province of cityFiles) {
+      const fc = read(`city-${province}.geojson`);
+      const children = ds.boundaries.filter((b) => b.level === 'local' && b.parentCode === province);
+      expect(codes(fc)).toEqual(children.map((b) => b.code).sort());
+      for (const f of fc.features) expect(f.properties).toMatchObject({ level: 'local', parentCode: province, lauCode: f.properties.code });
     }
-    const flagged = ds.boundaries.filter((b) => b.level === '3').filter((b) => read(`region-${byId.get(b.parent).nutsCode}.geojson`).features.find((f) => f.properties.code === b.nutsCode).properties.hasChildren);
-    expect(flagged.map((b) => b.nutsCode).sort()).toEqual(['ES300', 'ES511']);
+    const flagged = ds.boundaries
+      .filter((b) => b.level === '3')
+      .filter((b) => read(`region-${b.parentCode}.geojson`).features.find((f) => f.properties.code === b.code).properties.hasChildren);
+    expect(flagged.map((b) => b.code).sort()).toEqual(['08', '28']);
   });
 });
 
@@ -135,19 +182,21 @@ describe('casan con /api/geography/boundaries', () => {
 
   it('los países que lista la API son los del mundo', async () => {
     const items = await children('level=country');
-    expect(items.map((b) => b.geoCode).sort()).toEqual(codes(read('world.geojson')));
+    expect(items.map((b) => b.code).sort()).toEqual(codes(read('world.geojson')));
   });
 
   it('las hijas de España por nivel 2, de cada comunidad por parent y de cada provincia con municipios', async () => {
     const level2 = await children('level=2&country=ES');
-    expect(level2.map((b) => b.nutsCode).sort()).toEqual(codes(read('country-ES.geojson')));
+    expect(level2.map((b) => b.code).sort()).toEqual(codes(read('country-ES.geojson')));
     for (const region of level2) {
       const provinces = await children(`parent=${region.id}`);
-      expect(provinces.map((b) => b.nutsCode).sort()).toEqual(codes(read(`region-${region.nutsCode}.geojson`)));
+      expect(provinces.map((b) => b.code).sort()).toEqual(codes(read(`region-${region.code}.geojson`)));
       for (const province of provinces) {
+        expect(province.parentCode).toBe(region.code);
         const munis = await children(`parent=${province.id}`);
-        if (['ES300', 'ES511'].includes(province.nutsCode)) {
-          expect(munis.map((b) => b.lauCode).sort()).toEqual(codes(read(`city-${province.nutsCode}.geojson`)));
+        if (['28', '08'].includes(province.code)) {
+          expect(munis.map((b) => b.code).sort()).toEqual(codes(read(`city-${province.code}.geojson`)));
+          for (const muni of munis) expect(muni.parentCode).toBe(province.code);
         } else {
           expect(munis).toEqual([]);
         }

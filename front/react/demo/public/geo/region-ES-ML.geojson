@@ -1,0 +1,3 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","properties":{"code":"52","name":"Melilla","level":"3","kind":"province","parentCode":"ES-ML","hasChildren":false},"geometry":{"type":"Polygon","coordinates":[[[-5.275,36.325],[-3.825,36.325],[-3.825,37.375],[-5.275,37.375],[-5.275,36.325]]]}}
+]}

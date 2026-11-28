@@ -108,6 +108,12 @@ Dónde queda cada cosa (carpeta `.karpo-local/`, ignorada por git):
 Opciones: `npm run karpo:local -- --smoke` comprueba el login y `GET /api/v1/facilities` (directo y por el
 proxy) y termina; `--keep` conserva la carpeta temporal; `--no-vite` no arranca Vite.
 
+**Mapa con el PMTiles real.** `npm run karpo:local -- --pmtiles <fichero>` arranca Go con `KARPO_PMTILES` (Go lo
+sirve en `/geo/karpo.pmtiles`), lo pasa por el proxy de Vite y sirve el manifiesto con la fuente `karpo-pmtiles` en
+todos los niveles de los mapas. Con `--smoke` comprueba además la lectura por rangos (directa y por el proxy). Por
+ejemplo, `/facility?view=map&level=city&code=28` enseña los municipios reales de Madrid, las migas «Mundo › España ›
+Comunidad de Madrid › Madrid» y, al pie, la atribución del fichero.
+
 ## Configuración
 
 La aplicación se maneja por configuración. `KarpoApp` carga un **manifiesto** y de él salen entidades,
@@ -152,7 +158,12 @@ createRoot(root).render(
 - **Origen de los temas**: `themeOrigin` (o `manifest.theme.origin`): la carpeta donde están
   `<tema>/index.css` y `<tema>/manifest.json`. En la demo, `/themes/` (`demo/public/themes/`).
 - **Origen de los mapas**: `manifest.map.sources`. Un `geojson` usa una URL con `{level}` (`world`,
-  `country-ES`, `region-ES30`, `city-ES300`); un `pmtiles` usa la URL de un `.pmtiles` y la `layer`.
+  `country-ES`, `region-ES-MD`, `city-28`: el nivel y la clave del padre); un `pmtiles` usa la URL de un `.pmtiles`
+  y la `layer`. La geometría se une a las delimitaciones por `code`, la clave del mapa que da la API de geografía
+  (B-2): ISO alfa-2 (país), ISO 3166-2 (comunidad, `ES-MD`), INE (provincia `28`, municipio `28079`) y, en las
+  islas, su NUTS 3 (`ES532`). Las migas que se abren desde la URL piden el padre de cada clave a la API
+  (`parentCode`; permiso `Geography.Boundary.Read`). Si el `.pmtiles` trae `attribution` en su metadata, el mapa
+  la escribe al pie («Datos: …»).
   Pueden apuntar a otro origen del propio despliegue (hay que permitir `connect-src` y `Range`). El mapa
   nunca pide nada a un servicio de teselas de terceros. Con Vite, el worker de MapLibre sale del propio
   despliegue sin más; con otro empaquetador, sirve `maplibre-gl-worker.mjs` y llama a
@@ -186,14 +197,33 @@ La demo usa **geometría esquemática generada** (un cartograma; se rotula como 
 demostración»), sin ficheros de terceros ni números aleatorios.
 
 ```
-npm run geo:build      # demo/public/geo/*.geojson (24 ficheros), determinista; --check falla si hay desfase
+npm run geo:build      # demo/public/geo/*.geojson e index.json (24 ficheros), determinista; --check falla si hay desfase
 npm run tiles:build    # demo/public/geo/karpo-demo.pmtiles (PMTiles v3, MVT); --check falla si no coincide
 ```
 
-Para un despliegue real hace falta un `.pmtiles` con geometrías verdaderas (hecho con una herramienta
-externa, p. ej. tippecanoe) con las mismas propiedades (`code`, `name`, `level`, `parentCode`, `nutsCode`,
-`lauCode`…) y cada nivel de detalle ya presente en los zooms bajos; se configura en `manifest.map.sources`.
-Ver la petición B-2 del backend.
+Los geodatos de la demo usan las mismas claves que la API y la tesela real. Cada entidad lleva `code`, `name`,
+`level` (`country`, `2`, `3`, `local`), `kind` (`country`, `region`, `province`, `island`, `municipality`),
+`parentCode` (vacío en los países), `hasChildren` y, en los municipios, `lauCode`; en la demo, además,
+`shortName` (el rótulo corto, M-3).
+
+**Rótulos del mapa** (`src/map/labels.ts`). Se miden con la letra del tema y cada delimitación prueba su nombre
+completo y su nombre corto; el código sólo es rótulo en el mundo (el alfa-2: «ES», «FR»). Por debajo, las claves de
+la API (`ES-CL`, `28`, `28079`) no se usan como rótulo: si no cabe ningún nombre, la delimitación se queda sin
+rótulo y la nombran la tabla del nivel, el `title` y el estado al pasar el ratón. Todo el nivel comparte la misma
+variante (M-6), pero una delimitación sin sitio no cuenta: no arrastra al resto. Sin `shortName` (B-24), las
+pequeñas se quedan sin rótulo (la Comunidad de Madrid a escala de España, por ejemplo).
+
+**Despliegue real.** El `.pmtiles` lo genera `tools/geo/build.sh` en la raíz del repositorio (Natural Earth e IGN;
+[`docs/GEOGRAFIA.md`](../../docs/GEOGRAFIA.md)) y lo sirve Go, público, en `/geo/karpo.pmtiles` cuando se arranca con
+`KARPO_PMTILES=<fichero>`. En el manifiesto se declara así, y se usa como `source` de los niveles del mapa:
+
+```json
+"karpo-pmtiles": { "type": "pmtiles", "url": "/geo/karpo.pmtiles", "layer": "boundaries" }
+```
+
+El zoom de las teselas va de 0 a 8 (el front amplía por encima) y la atribución obligatoria del IGN se muestra sola,
+leída del propio fichero. Sin `KARPO_PMTILES` la ruta da 404 y el mapa enseña su estado «sin geometría». Peticiones
+B-2 y B-26 del backend (hechas).
 
 ## Iconos y textos de la demo (generados)
 
@@ -231,8 +261,13 @@ npm run i18n:demo      # demo/config/overlays/*.i18n.json y demo/config/i18n/{es
   crece de forma lineal. Las configuraciones de Go tienen entre 3 y 6.
 - **Marco compacto.** Por debajo de 40 em de ancho de marco (el tema usa 14 px de base: unos 560 px) la barra
   superior pasa al modo compacto (menú «Más») y por debajo de 64 em el detalle es página completa.
-- **Geometría de demostración.** Es esquemática y está rotulada como tal; el origen es configurable para un
-  `.pmtiles` real (consulta Q-4 y petición B-2).
+- **Geometría de demostración.** Es esquemática y está rotulada como tal; el origen es configurable para el
+  `.pmtiles` real que sirve Go (consultas Q-4 y Q-8, peticiones B-2 y B-26).
+- **Teselas reales y migas.** Con un `.pmtiles`, las migas que se abren desde la URL llevan el nombre (de la API)
+  pero no la caja, y no se saltan los niveles de una sola delimitación sin abrirlos (`BACKLOG.md` §2g). Al subir
+  desde esa URL (de `level=city&code=28` a «España»), el encuadre y el recuento del estado salen de las teselas
+  cargadas: el estado cuenta, por ejemplo, 16 comunidades de 19. Lo resolvería la caja por clave que pide B-29
+  ([`docs/PETICIONES-BACKEND.md`](docs/PETICIONES-BACKEND.md)).
 
 ## Presupuesto de bytes
 
@@ -294,6 +329,18 @@ jsdom, Testing Library y MSW), `test:contract` (ganchos de Theros, claves de i18
 de los temas), `licencias --check`, `icons:gen --check`, `i18n:demo --check`, `build` (`build:lib` y
 `build:demo`), `presupuesto` y `pack:check`. `npm run coverage` mide la cobertura (exigida ≥ 80 % en
 `config`, `api`, `fields` y el almacén de edición).
+
+```
+npm run mutacion
+```
+
+Pruebas de mutación con **StrykerJS** (`stryker.config.mjs`; `docs/FORMA-DE-TRABAJO.md` §8 en la raíz): muta la
+lógica pura del mapa (`src/map/aggregate.ts`, `nav.ts`, `sources.ts` y `attribution.ts`) y la prueba con las
+unitarias del mapa (`vitest.stryker.config.ts`). Tarda alrededor de un minuto; el informe queda en
+`reports/mutation/index.html`. No entra en `check`.
+
+Con `KARPO_PMTILES=<fichero>`, `npm test` corre además `src/map/pmtiles-real.test.ts`, que comprueba el `.pmtiles`
+real (cabecera, zooms, capas, atribución y claves); sin la variable se salta.
 
 ```
 npm run test:e2e

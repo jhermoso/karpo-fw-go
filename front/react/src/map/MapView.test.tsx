@@ -65,7 +65,7 @@ const rangeIn = (locale: string, from: number, to: number) =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).formatRange(from, to);
 
 describe('navegación por niveles', () => {
-  it('baja mundo → país (ES) → región (ES51) → ciudad (ES511) por clic, con migas y URL', async () => {
+  it('baja mundo → país (ES) → región (ES-CT) → ciudad (08) por clic, con migas y URL', async () => {
     const view = await renderMapView();
     const map = await ready(view);
     expect(crumbs()).toEqual(['Mundo']);
@@ -85,13 +85,13 @@ describe('navegación por niveles', () => {
     );
 
     // Cataluña tiene cuatro provincias: el nivel se enseña.
-    await enter(view, map, 'ES51', 'region');
-    expect(view.params().get('code')).toBe('ES51');
+    await enter(view, map, 'ES-CT', 'region');
+    expect(view.params().get('code')).toBe('ES-CT');
     expect(crumbs()).toEqual(['Mundo', 'España', 'Cataluña']);
 
-    await enter(view, map, 'ES511', 'city');
-    expect(view.params().get('code')).toBe('ES511');
-    expect(view.location()).toBe('/facility?level=city&code=ES511&view=map');
+    await enter(view, map, '08', 'city');
+    expect(view.params().get('code')).toBe('08');
+    expect(view.location()).toBe('/facility?level=city&code=08&view=map');
     expect(crumbs()).toEqual(['Mundo', 'España', 'Cataluña', 'Barcelona']);
     const last = within(screen.getByRole('navigation', { name: 'Ruta del mapa' })).getAllByRole('listitem').at(-1)!;
     expect(within(last).getByText('Barcelona').closest('[aria-current]')).toHaveAttribute('aria-current', 'page');
@@ -107,9 +107,9 @@ describe('navegación por niveles', () => {
     const map = await ready(view);
     await enter(view, map, 'ES', 'country');
     // Madrid tiene una única provincia (con detalle): no se enseña un nivel de un solo elemento.
-    act(() => map.click('ES30'));
+    act(() => map.click('ES-MD'));
     await waitFor(() => expect(view.params().get('level')).toBe('city'));
-    expect(view.params().get('code')).toBe('ES300');
+    expect(view.params().get('code')).toBe('28');
     await ready(view);
     await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']));
     expect(screen.queryByRole('button', { name: 'Comunidad de Madrid' })).toBeNull();
@@ -129,18 +129,18 @@ describe('navegación por niveles', () => {
     const view = await renderMapView({ configure: withSkipSingle(false) });
     const map = await ready(view);
     await enter(view, map, 'ES', 'country');
-    await enter(view, map, 'ES30', 'region');
-    expect(view.params().get('code')).toBe('ES30');
+    await enter(view, map, 'ES-MD', 'region');
+    expect(view.params().get('code')).toBe('ES-MD');
     expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid']);
     // Con una sola provincia en el mapa, no llena la pantalla: el encuadre deja aire por todos los lados.
     await waitFor(() => expect(map.fitBoundsCalls.at(-1)!.options.padding).toMatchObject({ top: expect.any(Number) }));
-    await enter(view, map, 'ES300', 'city');
+    await enter(view, map, '28', 'city');
     expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']);
     expect(screen.getByRole('button', { name: 'Comunidad de Madrid' })).toBeInTheDocument();
   });
 
   it('Esc sube un nivel cada vez, hasta el mundo, y la URL lo refleja', async () => {
-    const view = await renderMapView({ search: '?view=map&level=city&code=ES300' });
+    const view = await renderMapView({ search: '?view=map&level=city&code=28' });
     await ready(view);
     await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']));
     // El foco está dentro de la vista (en la última miga navegable).
@@ -163,7 +163,7 @@ describe('navegación por niveles', () => {
   });
 
   it('las migas llevan a su nivel y el botón «Subir un nivel» sube', async () => {
-    const view = await renderMapView({ search: '?view=map&level=region&code=ES51' });
+    const view = await renderMapView({ search: '?view=map&level=region&code=ES-CT' });
     await ready(view);
     await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Cataluña']));
     await view.user.click(screen.getByRole('button', { name: 'Mundo' }));
@@ -196,23 +196,23 @@ describe('navegación por niveles', () => {
   });
 
   it('una URL directa resuelve las migas subiendo por los códigos', async () => {
-    const view = await renderMapView({ search: '?view=map&level=city&code=ES300' });
+    const view = await renderMapView({ search: '?view=map&level=city&code=28' });
     await ready(view);
     await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']));
-    // Los municipios de la provincia se ven en el mapa: rótulos de los de ES300.
+    // Los municipios de la provincia se ven en el mapa: rótulos de los de 28.
     const map = await view.map();
     expect(map.fitBoundsCalls.length).toBeGreaterThan(0);
   });
 });
 
 describe('entrada por URL en un nivel saltable (R3-4, M-5)', () => {
-  it('/facility?view=map&level=region&code=ES30 termina en el nivel ciudad y no deja la URL intermedia en el historial', async () => {
+  it('/facility?view=map&level=region&code=ES-MD termina en el nivel ciudad y no deja la URL intermedia en el historial', async () => {
     const view = await renderMapView({ search: '?view=map&level=country&code=ES' });
     await ready(view);
     // Como un enlace o un favorito: se llega al nivel de un solo elemento por la URL, con una entrada de historial nueva.
-    view.goto('/facility?view=map&level=region&code=ES30');
+    view.goto('/facility?view=map&level=region&code=ES-MD');
     await waitFor(() => expect(view.params().get('level')).toBe('city'));
-    expect(view.params().get('code')).toBe('ES300');
+    expect(view.params().get('code')).toBe('28');
     expect(view.params().get('view')).toBe('map');
     await ready(view);
     await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']));
@@ -225,10 +225,10 @@ describe('entrada por URL en un nivel saltable (R3-4, M-5)', () => {
   });
 
   it('al abrir la página en esa URL no se pinta el nivel de un solo elemento: sigue cargando hasta el siguiente', async () => {
-    const view = await renderMapView({ search: '?view=map&level=region&code=ES30' });
+    const view = await renderMapView({ search: '?view=map&level=region&code=ES-MD' });
     const map = await ready(view);
     expect(view.params().get('level')).toBe('city');
-    expect(view.params().get('code')).toBe('ES300');
+    expect(view.params().get('code')).toBe('28');
     // El mapa que se enseña es el de los municipios: ningún rótulo del nivel de la provincia.
     await waitFor(() => expect(status(view)).toBe('Ciudad: 14 delimitaciones.'));
     expect(map.style.sources['kx-boundaries']).toBeDefined();
@@ -237,29 +237,29 @@ describe('entrada por URL en un nivel saltable (R3-4, M-5)', () => {
   });
 
   it('también redirige con la tabla (layout=list) y conserva el resto de parámetros', async () => {
-    const view = await renderMapView({ search: '?view=map&level=region&code=ES30&layout=list' });
+    const view = await renderMapView({ search: '?view=map&level=region&code=ES-MD&layout=list' });
     await waitFor(() => expect(view.params().get('level')).toBe('city'));
-    expect(view.params().get('code')).toBe('ES300');
+    expect(view.params().get('code')).toBe('28');
     expect(view.params().get('layout')).toBe('list');
     await waitFor(() => expect(status(view)).toBe('Ciudad: 14 delimitaciones.'));
     expect(screen.getAllByRole('row').length).toBeGreaterThan(14);
   });
 
   it('con skipSingle: false no redirige: el nivel de un solo elemento se enseña', async () => {
-    const view = await renderMapView({ configure: withSkipSingle(false), search: '?view=map&level=region&code=ES30' });
+    const view = await renderMapView({ configure: withSkipSingle(false), search: '?view=map&level=region&code=ES-MD' });
     await ready(view);
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(view.params().get('level')).toBe('region');
-    expect(view.params().get('code')).toBe('ES30');
+    expect(view.params().get('code')).toBe('ES-MD');
     expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid']);
   });
 
   it('un nivel con varias delimitaciones no se toca', async () => {
-    const view = await renderMapView({ search: '?view=map&level=region&code=ES51' });
+    const view = await renderMapView({ search: '?view=map&level=region&code=ES-CT' });
     await ready(view);
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(view.params().get('level')).toBe('region');
-    expect(view.params().get('code')).toBe('ES51');
+    expect(view.params().get('code')).toBe('ES-CT');
   });
 });
 
@@ -320,7 +320,7 @@ describe('valores por delimitación', () => {
     expect(layer.type).toBe('fill');
     const name = layer.paint!['fill-pattern'] as string;
     expect(name).toMatch(/^kx-missing-hatch-\d+$/);
-    expect(layer.filter).toEqual(['match', ['get', 'code'], ['ES30', 'ES51'], false, true]);
+    expect(layer.filter).toEqual(['match', ['get', 'code'], ['ES-CT', 'ES-MD'], false, true]);
     // La imagen está registrada con los colores del tema (la sonda) y a su tamaño de tesela.
     const image = map.images.get(name)!;
     expect(image.width).toBe(image.height);
@@ -336,7 +336,7 @@ describe('valores por delimitación', () => {
 
   it('un nivel sin ningún dato no lleva trama en el mapa (todo es «sin dato»), pero la leyenda conserva la suya (R3-4, M-2)', async () => {
     // Ninguna instalación cae en Galicia: el nivel no tiene dato alguno.
-    const view = await renderMapView({ search: '?view=map&level=region&code=ES11' });
+    const view = await renderMapView({ search: '?view=map&level=region&code=ES-GA' });
     const map = await ready(view);
     expect(map.getLayer('kx-fill')).toBeDefined();
     expect(map.getLayer('kx-missing')).toBeUndefined();
@@ -445,7 +445,7 @@ describe('la cabecera de la entidad (M-7)', () => {
     expect(world.matched).toBeLessThanOrEqual(world.total!);
     await enter(view, map, 'ES', 'country');
     await waitFor(() => expect(onStatus.mock.calls.at(-1)![0].matched).toBe(30));
-    await enter(view, map, 'ES51', 'region');
+    await enter(view, map, 'ES-CT', 'region');
     await waitFor(() => expect(onStatus.mock.calls.at(-1)![0]).toMatchObject({ total: world.total, matched: 12, loading: false }));
   });
 });
@@ -512,7 +512,7 @@ describe('teselas PMTiles propias', () => {
     geometry: { type: 'Polygon', coordinates: [[[-4, 44], [8, 44], [8, 51], [-4, 51], [-4, 44]]] },
   };
   const madrid = {
-    properties: { code: 'ES30', name: 'Comunidad de Madrid', level: '2', parentCode: 'ES', hasChildren: 'true' },
+    properties: { code: 'ES-MD', name: 'Comunidad de Madrid', level: '2', parentCode: 'ES', hasChildren: 'true' },
     geometry: { type: 'Polygon', coordinates: [[[-5, 40], [-3, 40], [-3, 41], [-5, 41], [-5, 40]]] },
   };
 
@@ -576,6 +576,102 @@ describe('teselas PMTiles propias', () => {
   });
 });
 
+describe('teselas reales (karpo-pmtiles): migas por la API y atribución', () => {
+  const spain = {
+    properties: { code: 'ES', name: 'Spain', level: 'country', parentCode: '', hasChildren: 'true' },
+    geometry: { type: 'Polygon', coordinates: [[[-9, 36], [3, 36], [3, 44], [-9, 44], [-9, 36]]] },
+  };
+  /** La fuente de teselas trae `attribution` en su TileJSON (lo que entrega el protocolo con `metadata: true`). */
+  function withAttribution(map: FakeMap, attribution: string): void {
+    const original = map.getSource.bind(map);
+    vi.spyOn(map, 'getSource').mockImplementation((id: string) => {
+      const source = original(id);
+      return source ? { ...(source as object), attribution } : source;
+    });
+    act(() => map.emit('idle'));
+  }
+
+  it('una URL directa con teselas resuelve las migas con los nombres de la API (sin geometría que leer)', async () => {
+    FakeMap.defaultSourceFeatures = [];
+    const view = await renderMapView({ configure: withSource('karpo-pmtiles'), search: '?view=map&level=city&code=28' });
+    await view.map();
+    await waitFor(() => expect(crumbs()).toEqual(['Mundo', 'España', 'Comunidad de Madrid', 'Madrid']));
+    expect(view.params().get('code')).toBe('28');
+  });
+
+  it('una clave que la API no conoce deja la miga con el código', async () => {
+    FakeMap.defaultSourceFeatures = [];
+    const view = await renderMapView({ configure: withSource('karpo-pmtiles'), search: '?view=map&level=city&code=99' });
+    await view.map();
+    await waitFor(() => expect(crumbs()).toEqual(['Mundo', '99']));
+  });
+
+  it('el pie muestra la atribución que trae la tesela, como texto y sin etiquetas', async () => {
+    FakeMap.defaultSourceFeatures = [spain];
+    const view = await renderMapView({ configure: withSource('karpo-pmtiles') });
+    const map = await ready(view);
+    expect(section(view).querySelector('[data-kx-part="notice"]')).toBeNull();
+    withAttribution(map, 'Natural Earth; <a href="https://www.ign.es">© IGN</a> CC-BY 4.0 ign.es');
+    const notice = await waitFor(() => {
+      const found = section(view).querySelector('[data-kx-part="notice"]');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(notice).toHaveTextContent('Datos: Natural Earth; © IGN CC-BY 4.0 ign.es');
+    expect(notice.querySelector('a')).toBeNull();
+    expect(notice).toHaveAttribute('role', 'note');
+  });
+
+  it('la atribución es de la fuente que se pinta: desaparece en un nivel con otra fuente y vuelve al regresar', async () => {
+    // Un manifiesto que mezcla fuentes por nivel: teselas del IGN en el mundo y un GeoJSON propio (no esquemático) debajo.
+    const { loadDemoManifest } = await import('../tree/test-utils');
+    const manifest = await loadDemoManifest();
+    manifest.map.sources['own-geojson'] = { type: 'geojson', url: '/geo/{level}.geojson' };
+    try {
+      FakeMap.defaultSourceFeatures = [spain];
+      const mixed = (config: EntityConfig): EntityConfig => ({
+        ...config,
+        views: config.views.map((view) =>
+          view.kind === 'map'
+            ? { ...view, skipSingle: false, levels: view.levels.map((level, index) => ({ ...level, source: index === 0 ? 'karpo-pmtiles' : 'own-geojson' })) }
+            : view,
+        ),
+      });
+      const view = await renderMapView({ configure: mixed });
+      const map = await ready(view);
+      withAttribution(map, '© IGN CC-BY 4.0 ign.es');
+      const notice = () => section(view).querySelector('[data-kx-part="notice"]');
+      await waitFor(() => expect(notice()).toHaveTextContent('Datos: © IGN CC-BY 4.0 ign.es'));
+
+      act(() => map.click('ES'));
+      await waitFor(() => expect(view.params().get('level')).toBe('country'));
+      // Cambiar de tipo de fuente crea otro lienzo (`ready` devuelve el último).
+      const country = await ready(view);
+      act(() => country.emit('idle'));
+      expect(notice()).toBeNull();
+
+      await view.user.click(screen.getByRole('button', { name: 'Mundo' }));
+      await waitFor(() => expect(view.params().get('level')).toBeNull());
+      const world = await ready(view);
+      withAttribution(world, '© IGN CC-BY 4.0 ign.es');
+      await waitFor(() => expect(notice()).toHaveTextContent('Datos: © IGN CC-BY 4.0 ign.es'));
+    } finally {
+      delete manifest.map.sources['own-geojson'];
+    }
+  });
+
+  it('con una fuente esquemática el pie avisa de la demostración y no enseña la atribución', async () => {
+    FakeMap.defaultSourceFeatures = [spain];
+    const view = await renderMapView({ configure: withSource('demo-pmtiles') });
+    const map = await ready(view);
+    withAttribution(map, '© IGN');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const notice = section(view).querySelector('[data-kx-part="notice"]')!;
+    expect(notice).toHaveTextContent('Geometría esquemática de demostración');
+    expect(notice).not.toHaveTextContent('© IGN');
+  });
+});
+
 describe('movimiento y rótulos', () => {
   it('sin preferencia de movimiento el encuadre se anima; con «reducir», salta', async () => {
     const view = await renderMapView();
@@ -590,7 +686,7 @@ describe('movimiento y rótulos', () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(noPreference);
     await waitFor(() => expect(view.params().get('level')).toBe('country'));
     await ready(view);
-    act(() => map.click('ES51'));
+    act(() => map.click('ES-CT'));
     await waitFor(() => expect(view.params().get('level')).toBe('region'));
     await waitFor(() => expect(map.fitBoundsCalls.at(-1)!.options).toMatchObject({ animate: true, duration: 600 }));
   });
@@ -673,7 +769,7 @@ describe('encuadre con la leyenda (M-3)', () => {
     const view = await renderMapView({ configure: withSkipSingle(false) });
     const map = await ready(view);
     await enter(view, map, 'ES', 'country');
-    await enter(view, map, 'ES30', 'region');
+    await enter(view, map, 'ES-MD', 'region');
     await waitFor(() => expect(map.fitBoundsCalls.at(-1)!.options.padding).toEqual({ top: 120, bottom: 120, left: 200, right: 200 }));
   });
 });
@@ -721,19 +817,19 @@ describe('rótulos medidos (M-3)', () => {
 
   it('el nombre completo se parte en líneas con la medida si cabe en su delimitación', async () => {
     const map = await countryAt(80);
-    expect(labelOf(map, 'ES22')).toMatchObject({ hidden: false, kind: 'full', title: null, name: 'Comunidad\nForal de\nNavarra' });
+    expect(labelOf(map, 'ES-NA')).toMatchObject({ hidden: false, kind: 'full', title: null, name: 'Comunidad\nForal de\nNavarra' });
   });
 
   it('si el nombre entero no cabe en todas, todas llevan el corto (con el largo en el título), y luego el código', async () => {
     const map = await countryAt(53);
-    const short = labelOf(map, 'ES22');
+    const short = labelOf(map, 'ES-NA');
     expect(short).toMatchObject({ hidden: false, kind: 'short', name: 'Navarra', title: 'Comunidad Foral de Navarra' });
     // Un nivel, un criterio (R3-4, M-6): ninguna delimitación conserva el nombre completo.
     expect(kinds(map)).toEqual(['short']);
   });
 
   it('un nivel, un criterio: todos los rótulos visibles comparten `data-kx-kind` a cualquier escala (R3-4, M-6)', async () => {
-    for (const [scale, expected] of [[80, 'full'], [53, 'short'], [40, 'code']] as const) {
+    for (const [scale, expected] of [[80, 'full'], [53, 'short'], [40, 'short']] as const) {
       const map = await countryAt(scale);
       expect(kinds(map), `escala ${scale}`).toEqual([expected]);
       cleanup();
@@ -741,12 +837,46 @@ describe('rótulos medidos (M-3)', () => {
     }
   });
 
-  it('el código es la última variante y, sin sitio ni para eso, el rótulo se oculta', async () => {
-    const map = await countryAt(27);
-    expect(labelOf(map, 'ES22')).toMatchObject({ hidden: false, kind: 'code', name: 'ES22', title: 'Comunidad Foral de Navarra' });
-    FakeMap.scale = 20;
+  it('por debajo del mundo el código no es rótulo: sin sitio para el nombre, la delimitación se queda sin rótulo', async () => {
+    const map = await countryAt(34);
+    expect(labelOf(map, 'ES-NA')).toMatchObject({ hidden: true, name: '' });
+    expect(map.container.querySelector('.kx-map-label[data-kx-code="ES-NA"]')).not.toHaveAttribute('data-kx-kind');
+    // Ninguna comunidad se rotula con su clave (`ES-CL`, `ES-MD`…): las que se ven llevan nombre.
+    expect(kinds(map)).not.toContain('code');
+    for (const label of map.visibleLabels()) expect(label.name).not.toMatch(/^ES-[A-Z]{2}$/);
+  });
+
+  it('con geometría real una delimitación diminuta se queda sin rótulo y no arrastra al nivel al código', async () => {
+    // Tamaños muy distintos en un mismo nivel, como en la geometría real: en Melilla sólo cabría «ES-ML».
+    const region = (code: string, name: string, [west, south, east, north]: number[]) => ({
+      properties: { code, name, level: '2', parentCode: 'ES', hasChildren: 'true' },
+      geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] },
+    });
+    FakeMap.defaultSourceFeatures = [
+      region('ES-CL', 'Castilla y León', [-7, 40, -1, 43]),
+      region('ES-CM', 'Castilla-La Mancha', [-5.5, 38, -0.5, 40]),
+      region('ES-ML', 'Melilla', [-2.95, 35.2, -1.7, 35.8]),
+    ];
+    FakeMap.scale = 40;
+    const view = await renderMapView({ configure: withSource('demo-pmtiles'), search: '?view=map&level=country&code=ES' });
+    const map = await ready(view);
+    await waitFor(() => expect(map.container.querySelectorAll('.kx-map-label').length).toBe(3));
+    map.setCenter([-3.5, 39.5]);
     act(() => map.emit('moveend'));
-    expect(labelOf(map, 'ES22').hidden).toBe(true);
+    expect(labelOf(map, 'ES-ML')).toMatchObject({ hidden: true });
+    expect(labelOf(map, 'ES-CL')).toMatchObject({ hidden: false, kind: 'full', name: 'Castilla y\nLeón' });
+    expect(labelOf(map, 'ES-CM')).toMatchObject({ hidden: false, kind: 'full' });
+    expect(kinds(map)).toEqual(['full']);
+  });
+
+  it('en el mundo el código alfa-2 sigue siendo la última variante', async () => {
+    FakeMap.scale = 8;
+    const view = await renderMapView();
+    const map = await ready(view);
+    map.setCenter([-3.5, 40.5]);
+    act(() => map.emit('moveend'));
+    expect(labelOf(map, 'ES')).toMatchObject({ hidden: false, kind: 'code', name: 'ES' });
+    expect(kinds(map)).toEqual(['code']);
   });
 
   it('el rótulo va en el polo de inaccesibilidad: se mueve del punto del marcador sólo para no salirse de su caja', async () => {
@@ -765,7 +895,7 @@ describe('teselas PMTiles: un nivel con una sola delimitación con detalle (M-4)
     geometry: { type: 'Polygon', coordinates: [[[-9, 36], [3, 36], [3, 44], [-9, 44], [-9, 36]]] },
   };
   const madrid = {
-    properties: { code: 'ES30', name: 'Comunidad de Madrid', level: '2', parentCode: 'ES', hasChildren: 'true' },
+    properties: { code: 'ES-MD', name: 'Comunidad de Madrid', level: '2', parentCode: 'ES', hasChildren: 'true' },
     geometry: { type: 'Polygon', coordinates: [[[-5, 40], [-3, 40], [-3, 41], [-5, 41], [-5, 40]]] },
   };
 
@@ -775,7 +905,7 @@ describe('teselas PMTiles: un nivel con una sola delimitación con detalle (M-4)
     const map = await ready(view);
     act(() => map.click('ES'));
     await waitFor(() => expect(view.params().get('level')).toBe('region'));
-    expect(view.params().get('code')).toBe('ES30');
+    expect(view.params().get('code')).toBe('ES-MD');
     view.unmount();
 
     FakeMap.defaultSourceFeatures = [spain, madrid];

@@ -3,23 +3,27 @@
 // demo/data/countries.mjs y la rejilla de España en demo/data/spain.mjs.
 //
 //   world.geojson            un octógono por país (248), separados por una relajación determinista
-//   country-ES.geojson       las 19 comunidades (NUTS 2) como teselas de un cartograma en rejilla
-//   region-<nuts2>.geojson   las provincias o islas (NUTS 3) de cada comunidad
-//   city-<nuts3>.geojson     la muestra de municipios de Madrid (ES300) y Barcelona (ES511)
+//   country-ES.geojson       las 19 comunidades (ISO 3166-2) como teselas de un cartograma en rejilla
+//   region-<ISO>.geojson     las provincias (INE) o islas (NUTS 3) de cada comunidad (region-ES-MD)
+//   city-<INE>.geojson       la muestra de municipios de Madrid (28) y Barcelona (08)
 //   index.json               índice con el nombre de fichero, el nivel y la caja de cada colección
 //
-// Propiedades de cada elemento: code, name, shortName (opcional: lo que se rotula si el nombre completo no
-// cabe en la delimitación, M-3), level (nivel de Go: country, 1, 2, 3, local), parentCode y los códigos de Go
-// (alpha2/alpha3, nutsCode, lauCode/ineCode). `hasChildren` dice si
-// el elemento tiene un nivel inferior con geometría (sólo España, y los municipios sólo de dos
-// provincias). Los códigos casan con demo/data/dataset.mjs (hay una prueba).
+// Las claves son las de la API de geografía y la tesela real (B-2): `code` es el ISO alfa-2 del país,
+// el ISO 3166-2 de la comunidad, el INE de la provincia y del municipio y el NUTS 3 de la isla, y
+// `parentCode` la clave de su padre en el mapa (vacía en los países; las islas cuelgan de su comunidad).
+//
+// Propiedades de cada elemento: code, name, shortName (sólo en la demo: lo que se rotula si el nombre
+// completo no cabe en la delimitación, M-3), level (nivel de Go: country, 2, 3, local), kind (country,
+// region, province, island, municipality), parentCode, hasChildren (si el elemento tiene un nivel
+// inferior con geometría: sólo España, y los municipios sólo de dos provincias) y lauCode en los
+// municipios. Los códigos casan con demo/data/dataset.mjs (hay una prueba).
 //
 // Uso: `node scripts/gen-geo.mjs` (escribe en demo/public/geo) o `--check` (falla si difiere).
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { COUNTRY_SEEDS } from '../demo/data/countries.mjs';
-import { MUNICIPALITIES, SHORT_NAMES, SPAIN_NUTS2, SPAIN_NUTS3 } from '../demo/data/spain.mjs';
+import { MUNICIPALITIES, SHORT_NAMES, SPAIN_LEVEL3, SPAIN_REGIONS } from '../demo/data/spain.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const GEO_DIR = path.resolve(here, '../demo/public/geo');
@@ -169,7 +173,7 @@ export function buildGeo() {
   relax(items);
   const world = items.map(({ seed: c, lon, lat, radius }) =>
     feature(
-      { code: c.alpha2, name: c.name, level: 'country', parentCode: '', alpha2: c.alpha2, alpha3: c.alpha3, hasChildren: c.alpha2 === 'ES' },
+      { code: c.alpha2, name: c.name, level: 'country', kind: 'country', parentCode: '', hasChildren: c.alpha2 === 'ES' },
       octagon(c.alpha2, lon, lat, radius),
     ),
   );
@@ -182,16 +186,16 @@ export function buildGeo() {
     GRID.lon0 + (cell.x + cell.w) * GRID.cellW,
     GRID.lat0 - (cell.y + cell.h) * GRID.cellH,
   ];
-  const regionsWithChildren = new Set(SPAIN_NUTS3.map((p) => p.nuts2));
+  const regionsWithChildren = new Set(SPAIN_LEVEL3.map((p) => p.region));
   add(
     'country-ES.geojson',
     'country',
     'ES',
     '2',
-    SPAIN_NUTS2.map((r) => {
+    SPAIN_REGIONS.map((r) => {
       const b = cellBox(r.cell);
       return feature(
-        { code: r.code, name: r.name, level: '2', parentCode: 'ES', nutsCode: r.code, hasChildren: regionsWithChildren.has(r.code) },
+        { code: r.code, name: r.name, level: '2', kind: 'region', parentCode: 'ES', hasChildren: regionsWithChildren.has(r.code) },
         rect(b[0], b[1], b[2], b[3], GRID.gap),
       );
     }),
@@ -199,29 +203,29 @@ export function buildGeo() {
 
   // Provincias e islas de cada comunidad, y municipios de la muestra.
   const provinceBox = new Map();
-  for (const region of SPAIN_NUTS2) {
-    const provinces = SPAIN_NUTS3.filter((p) => p.nuts2 === region.code);
+  for (const region of SPAIN_REGIONS) {
+    const provinces = SPAIN_LEVEL3.filter((p) => p.region === region.code);
     const tiles = partition(cellBox(region.cell), provinces.length);
     const features = provinces.map((p, i) => {
       const t = tiles[i];
       provinceBox.set(p.code, t);
       return feature(
-        { code: p.code, name: p.name, level: '3', parentCode: region.code, nutsCode: p.code, ineCode: p.ine, hasChildren: p.code in MUNICIPALITIES },
+        { code: p.code, name: p.name, level: '3', kind: p.kind, parentCode: region.code, hasChildren: Object.hasOwn(MUNICIPALITIES, p.code) },
         rect(t[0], t[1], t[2], t[3], GRID.gap / 2),
       );
     });
     add(`region-${region.code}.geojson`, 'region', region.code, '3', features);
   }
-  for (const [nuts3, list] of Object.entries(MUNICIPALITIES)) {
-    const tiles = partition(provinceBox.get(nuts3), list.length);
+  for (const [province, list] of Object.entries(MUNICIPALITIES)) {
+    const tiles = partition(provinceBox.get(province), list.length);
     const features = list.map((m, i) => {
       const t = tiles[i];
       return feature(
-        { code: m.ine, name: m.name, level: 'local', parentCode: nuts3, lauCode: m.ine, ineCode: m.ine },
+        { code: m.ine, name: m.name, level: 'local', kind: 'municipality', parentCode: province, lauCode: m.ine },
         rect(t[0], t[1], t[2], t[3], GRID.gap / 4),
       );
     });
-    add(`city-${nuts3}.geojson`, 'city', nuts3, 'local', features);
+    add(`city-${province}.geojson`, 'city', province, 'local', features);
   }
 
   files.set(
@@ -231,7 +235,7 @@ export function buildGeo() {
         version: 1,
         schematic: true,
         notice: 'Geometría esquemática de demostración: no es cartografía. Generada por scripts/gen-geo.mjs.',
-        fileStem: 'world | <nivel>-<código del padre>: country-ES, region-ES30, city-ES300',
+        fileStem: 'world | <nivel>-<código del padre>: country-ES, region-ES-MD, city-28',
         levels: ['world', 'country', 'region', 'city'],
         files: index,
       },

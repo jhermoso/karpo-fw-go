@@ -2,13 +2,20 @@
 //
 // Los rótulos se MIDEN con el tipo de letra real del tema (`CanvasRenderingContext2D.measureText`) y
 // se parten en líneas con esa medida; nada de estimar por número de caracteres (M-3). Cada delimitación
-// prueba, por este orden, su nombre completo, el nombre corto y el código, y se rotula con el primero
-// que cabe en su caja en pantalla; si ninguno cabe, no se rotula (y la tabla del nivel la nombra).
+// prueba, por este orden, su nombre completo y el nombre corto (y, sólo en el mundo, el código alfa-2), y se
+// rotula con el primero que cabe en su caja en pantalla; si ninguno cabe, no se rotula: la siguen nombrando la
+// tabla del nivel, el `title` y el estado al pasar el ratón.
+//
+// El código sólo es rótulo en el nivel mundo (`codeIsLabel`): «ES», «FR» o «CA» se leen como países. Por
+// debajo, las claves de la API (`ES-CL`, `28`, `28079`) son claves de registro, no rótulos. M-6 caía al código
+// en todo el nivel mientras la geometría era la rejilla de la demo; con la geometría real (Q-8) los tamaños de
+// un mismo nivel difieren en órdenes de magnitud y siempre hay alguna delimitación en la que sólo cabe el código.
 //
 // Un nivel, un criterio (R3-4, M-6): mezclar «Rusia» con «CA» en el mismo mapa no es un criterio. Se rotula en
 // dos pasadas: la primera mira qué variante cabe en cada delimitación (`fitLabel`); `commonKind` elige la más
-// corta de las elegidas y la segunda pasada rotula todas con ESA variante («nombre sólo si cabe entero en
-// todas; si no, código en todas»). El nombre completo sigue en la tabla del nivel y en el `title` del rótulo.
+// corta de las elegidas y la segunda pasada rotula todas con ESA variante. Una delimitación en la que no cabe
+// ninguna variante no entra en la cuenta: se queda sin rótulo y no arrastra al resto del nivel. El nombre
+// completo sigue en la tabla del nivel y en el `title` del rótulo.
 
 /** Mide el ancho en píxeles de un texto con una fuente ya fijada. */
 export type Measure = (text: string) => number;
@@ -28,7 +35,7 @@ export interface LabelMeter {
   maxWidth: number;
 }
 
-/** Variante del rótulo: el nombre completo, el corto o el código. */
+/** Variante del rótulo: el nombre completo, el corto o el código (éste, sólo en el mundo). */
 export type LabelKind = 'full' | 'short' | 'code';
 
 /** De más larga a más corta: `full > short > code`. */
@@ -45,11 +52,19 @@ export interface LabelFit {
   height: number;
 }
 
+/**
+ * ¿El código es variante de rótulo en el nivel `level` (nivel de Go de la delimitación)? Sólo en el mundo
+ * (`country`, alfa-2). En los demás niveles el código llega vacío a `fitLabel` y sólo se prueban `full` y `short`.
+ */
+export function codeIsLabel(level: string): boolean {
+  return level === 'country';
+}
+
 export interface LabelTexts {
   name: string;
   /** Nombre corto (`shortName` de la geometría); vacío si no lo hay. */
   shortName: string;
-  /** Código de la delimitación: la última variante. */
+  /** Código de la delimitación: la última variante; vacío fuera del mundo (`codeIsLabel`). */
   code: string;
   /** Valor ya formateado; vacío si la delimitación no tiene dato. */
   value: string;

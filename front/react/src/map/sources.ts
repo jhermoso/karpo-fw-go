@@ -1,11 +1,12 @@
 // Datos del mapa (PLAN §4.12, §4.13): geometrías GeoJSON propias por nivel, migas resueltas desde la
-// URL y cadena de antecesores de cada delimitación (con caché). Nada sale del origen configurado.
+// URL (el padre de cada clave lo da la API de geografía) y cadena de antecesores de cada delimitación
+// (con caché). Nada sale del origen configurado.
 import type { MapSourceDef } from '../contracts';
-import type { EntityApiExt } from '../api';
+import { LIST_ALL_LIMIT, MAX_PAGE_SIZE, type EntityApiExt } from '../api/entity-api';
 import type { BoundaryDetail } from '../api';
 import { chainOf, isLocatable, type BoundaryLike, type ChainLink } from './aggregate';
 import { featuresFromCollection, type GeoCollection, type GeoFeature } from './geo';
-import { parentCandidates, type Crumb, type MapNav } from './nav';
+import type { Crumb, MapNav } from './nav';
 
 /** Dirección absoluta de un recurso del origen (los estilos de MapLibre no admiten rutas relativas). */
 export function absoluteUrl(url: string, base?: string): string {
@@ -49,21 +50,60 @@ export function isSchematicSource(id: string, source: MapSourceDef | undefined):
 // Migas desde la URL
 // ---------------------------------------------------------------------------------------------
 
+/** Lo que la API sabe de una clave del mapa en un nivel. */
+export interface CodeEntry {
+  code: string;
+  parentCode: string | null;
+  name: string;
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * Índice `code → CodeEntry` de un nivel de la API (`level` = `boundaryLevel`), recorriendo todas las páginas
+ * de `GET /api/geography/boundaries?level=`. Sólo entran las activas con `code` (la clave es única entre
+ * las activas); para en `total` o en `LIST_ALL_LIMIT` filas.
+ */
+export async function loadCodeIndex(
+  api: Pick<EntityApiExt, 'boundaries'>,
+  level: string,
+  signal?: AbortSignal,
+): Promise<Map<string, CodeEntry>> {
+  const out = new Map<string, CodeEntry>();
+  let seen = 0;
+  for (let page = 1; ; page += 1) {
+    const result = await api.boundaries({ level, page, size: MAX_PAGE_SIZE }, signal);
+    for (const row of result.items) {
+      const code = text(row.code);
+      if (code === '' || row.active === false) continue;
+      out.set(code, { code, parentCode: text(row.parentCode) || null, name: text(row.name) || code });
+    }
+    seen += result.items.length;
+    if (result.items.length === 0 || seen >= result.total || seen >= LIST_ALL_LIMIT) break;
+  }
+  return out;
+}
+
 export interface TrailArgs {
   nav: MapNav;
   rootName: string;
-  /** Entidades que se ven en el nivel `index` al abrir `parentCode`; `null` si no hay geometría. */
+  /** Entidades que se ven en el nivel `index` al abrir `parentCode`; `null` si no hay geometría (o son teselas). */
   load(index: number, parentCode: string | null): Promise<GeoFeature[] | null>;
+  /** La clave `code` del nivel `index` según la API; `null` si no se conoce o no se pudo leer. */
+  lookup(index: number, code: string): Promise<CodeEntry | null>;
   /** Los niveles con una sola delimitación se saltan (M-4): su miga lo dice (`skipped`). */
   skipSingle?: boolean;
 }
 
 /**
- * Migas de un lugar al que se llegó por la URL (sin pasar por los clics): sube de la delimitación a
- * su padre buscándola en la geometría del nivel de arriba. El padre se deduce del código (en NUTS,
- * ES300 → ES30 → ES) y se confirma con `parentCode` de la propia entidad.
+ * Migas de un lugar al que se llegó por la URL (sin pasar por los clics): sube de la delimitación a su
+ * padre, que da la API (`lookup`: `parentCode`), y la busca en la geometría del padre para tener su
+ * nombre y su caja. Con teselas (`load` da `null`) el nombre sale de la API y la miga va sin caja. Si la
+ * API no conoce la clave (o no hay permiso), la miga lleva el código como nombre y la ruta termina ahí.
  */
-export async function resolveTrail({ nav, rootName, load, skipSingle = false }: TrailArgs): Promise<Crumb[]> {
+export async function resolveTrail({ nav, rootName, load, lookup, skipSingle = false }: TrailArgs): Promise<Crumb[]> {
   const chain: Crumb[] = [];
   let index = nav.index;
   let code = nav.code;
@@ -73,28 +113,33 @@ export async function resolveTrail({ nav, rootName, load, skipSingle = false }: 
     const displayIndex = index - 1;
     let found: GeoFeature | undefined;
     let siblings: GeoFeature[] | null = null;
+    let entry: CodeEntry | null = null;
+    let parent: string | null = null;
     if (displayIndex === 0) {
       siblings = await load(0, null);
       found = siblings?.find((feature) => feature.code === code);
+      // Con teselas no hay geometría del mundo que leer: el nombre del país lo da la API.
+      if (!found) entry = await lookup(0, code);
     } else {
-      for (const parent of parentCandidates(code)) {
+      entry = await lookup(displayIndex, code);
+      parent = entry?.parentCode ?? null;
+      if (parent !== null) {
         siblings = await load(displayIndex, parent);
         found = siblings?.find((feature) => feature.code === code);
-        if (found) break;
       }
     }
     chain.unshift({
       index,
       code,
-      name: found?.name ?? code,
+      name: found?.name ?? entry?.name ?? code,
       ...(found ? { bbox: found.bbox } : {}),
       ...(skipped ? { skipped: true } : {}),
     });
-    if (!found) break;
     // `siblings` es lo que se ve en el nivel de arriba: si sólo es esta delimitación, ese nivel se saltó al bajar.
-    skipped = skipSingle && found.hasChildren && siblings?.length === 1;
+    skipped = skipSingle && siblings?.length === 1 && found?.hasChildren === true;
     index = displayIndex;
-    code = found.parentCode === '' ? null : found.parentCode;
+    // Sin padre (el país, o una clave que la API no conoce o no deja leer) la ruta termina aquí.
+    code = parent;
   }
   return [{ index: 0, code: null, name: rootName }, ...chain];
 }

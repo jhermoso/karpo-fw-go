@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { resolveThemeLength, useTheme } from '../theme';
 import { cameraDuration, motionAllowed } from '../tree/motion';
 import { loadMapEngine } from './engine';
+import { sourceAttribution } from './attribution';
 import { balancePadding, boundsPixels, featuresFromRendered, fitPadding, type BBox, type GeoFeature, type PixelBox } from './geo';
 import {
   clampToBox,
+  codeIsLabel,
   commonKind,
   fitLabel,
   pickLabels,
@@ -53,6 +55,8 @@ export interface MapCanvasProps {
   onHover(code: string | null): void;
   /** Teselas vectoriales: las entidades que se ven tras cargar las teselas. */
   onFeatures?(features: GeoFeature[]): void;
+  /** Teselas vectoriales: la atribución que trae el fichero (texto sin etiquetas; '' si no trae). */
+  onAttribution?(text: string): void;
   /** `true` cuando el mapa está pintado tras el último cambio. */
   onReady(ready: boolean): void;
   /** Falló la carga del motor del mapa. */
@@ -100,6 +104,8 @@ export function MapCanvas(props: MapCanvasProps) {
   const maplibreRef = useRef<typeof MapLibre | null>(null);
   /** Entidades ya informadas (`null` = nada todavía: lo primero que se lea se informa aunque esté vacío). */
   const reportedFeatures = useRef<string | null>(null);
+  /** Atribución ya informada (`null` = nada todavía). */
+  const reportedAttribution = useRef<string | null>(null);
   /** Mapa recién creado: su primer estilo ya está aplicado y no hay que reaplicarlo. */
   const fresh = useRef<MapLibreMap | null>(null);
   /** Trama de «sin dato» vigente (cambia con los colores del tema) y las que quedaron atrás. */
@@ -371,7 +377,13 @@ export function MapCanvas(props: MapCanvasProps) {
   useEffect(() => {
     if (!map || source.kind !== 'pmtiles') return;
     const collect = () => {
-      if (!map.getSource(SOURCE_ID)) return;
+      const tiles = map.getSource(SOURCE_ID);
+      if (!tiles) return;
+      const attribution = sourceAttribution(tiles);
+      if (attribution !== reportedAttribution.current) {
+        reportedAttribution.current = attribution;
+        latest.current.onAttribution?.(attribution);
+      }
       const items = map.querySourceFeatures(SOURCE_ID, {
         sourceLayer: source.layer,
         filter: vectorFilter(source) as never,
@@ -383,6 +395,7 @@ export function MapCanvas(props: MapCanvasProps) {
       latest.current.onFeatures?.(found);
     };
     reportedFeatures.current = null;
+    reportedAttribution.current = null;
     map.on('idle', collect);
     return () => {
       map.off('idle', collect);
@@ -436,7 +449,7 @@ export function MapCanvas(props: MapCanvasProps) {
           const value = values.get(feature.code);
           const valueText = value !== undefined && value > 0 ? formatValue(value) : '';
           const name = nameOf(feature);
-          const texts = { name, shortName: feature.shortName, code: feature.code, value: valueText };
+          const texts = { name, shortName: feature.shortName, code: codeIsLabel(feature.level) ? feature.code : '', value: valueText };
           const sw = map.project([feature.bbox[0], feature.bbox[1]]);
           const ne = map.project([feature.bbox[2], feature.bbox[3]]);
           const box = {
@@ -464,7 +477,8 @@ export function MapCanvas(props: MapCanvasProps) {
         return { fits, visible: new Set(pickLabels(candidates, viewport)) };
       };
       // Un nivel, un criterio (M-6): la primera pasada mira qué variante cabe en cada delimitación; la segunda
-      // rotula todas con la más corta de las elegidas («nombre sólo si cabe entero en todas; si no, código en todas»).
+      // rotula todas con la más corta de las elegidas. Lo que no cabe no cuenta (se queda sin rótulo), y por
+      // debajo del mundo el código no es variante: el nivel nunca cae a claves como `28079`.
       const trial = pass();
       const kind = commonKind([...trial.visible].map((code) => trial.fits.get(code)!.fit));
       const { fits, visible } = pass(kind);

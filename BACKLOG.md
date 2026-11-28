@@ -232,6 +232,10 @@ inglés («Building», «Warehouse»), y hoy el front lo apaña en sus datos sim
 - **Cómo se lleva:** como tarea mediana con la forma de trabajo de `docs/FORMA-DE-TRABAJO.md`. Es
   una decisión de modelo común a los tres proyectos: el plan llega a Javier con la decisión.
 - Javier lo pidió al backlog el 2026-11-27.
+- **El mapa lo necesita** (el `shortName` de B-26): por debajo del mundo el código no es rótulo
+  (rama `feat/front-react-mapas-pmtiles`), así que una delimitación en la que no cabe su nombre se
+  queda sin rótulo. A escala de España, la Comunidad de Madrid no lo tiene: no caben ni el nombre
+  ni `ES-MD`. «Madrid» como nombre corto cabría.
 
 ### 2g. Mapa de delimitaciones (B-2 y B-26): lo que queda
 
@@ -248,7 +252,6 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
 - **`shortName`:** no se emite; pasa a §2f (B-24).
 - **Países sin geometría propia en Natural Earth 10m** (BQ, BV, CC, CX, GF, GP, MQ, RE, SJ, TK y
   YT): si hacen falta, salen de OSM.
-- **Las migas del front desde la URL con el `.pmtiles` real** son trabajo del front (su sesión).
 - **Instantánea de la BDDAE (opcional):** el WFS cambia cada trimestre, así que regenerar idéntico
   exige guardar las 9 páginas descargadas (752 MB, CC-BY 4.0 lo permite) fuera del repositorio.
   Hoy lo que se conserva es el artefacto y su procedencia (`karpo.provenance.txt`).
@@ -268,6 +271,44 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
   - `host/serve`: 39,6 % en `origin/main`, 46,2 % en la rama.
   - `contexts/geography/infrastructure`: 60,5 % → 63,8 %.
   - `cmd/geokeys`: 66,7 %; `run` al 83,3 %, lo que falta es `main` (capa fina sobre `MapKeys`).
+- **Front (`front/react`): supervivientes de mutación y cobertura anteriores a la rama**
+  `feat/front-react-mapas-pmtiles` (las claves `code`/`parentCode`, las migas por la API y el PMTiles real en el
+  front). StrykerJS 10.1.1, `cd front/react && npm run mutacion`, medido el 2026-11-28 sobre `src/map/aggregate.ts`,
+  `nav.ts`, `sources.ts` y `attribution.ts`: 451 muertos, 8 por tiempo, 37 vivos y 42 sin cubrir (línea base,
+  antes del cambio y sin `attribution.ts`: 395, 4, 55 y 43). Todos los vivos y sin cubrir están en código anterior
+  del que el cambio no depende (el código nuevo o tocado no deja ninguno; `attribution.ts`, 22 de 22):
+  - `aggregate.ts`, vivos: 15:39 ConditionalExpression (`isObj`); 22:9 ConditionalExpression (`readPath`);
+    72:27 MethodExpression (`numeric`); 99:19 ConditionalExpression; 99:26 StringLiteral; 100:19 ConditionalExpression;
+    104:20 ConditionalExpression y LogicalOperator (`aggregateRows`); 149:7 ConditionalExpression; 159:9
+    ConditionalExpression; 159:19 ArithmeticOperator (`computeBins`); 165:7 ConditionalExpression y
+    LogicalOperator; 167:7 ConditionalExpression y EqualityOperator; 168:31 EqualityOperator (`binOf`); 193:9
+    ConditionalExpression (`binLabels`).
+  - `nav.ts`, vivos: 28:17 OptionalChaining (`parseNav`); 41:7 ConditionalExpression, EqualityOperator y LogicalOperator
+    (`navParams`); 49:33 ConditionalExpression (`sameNav`); 59:10 ConditionalExpression y LogicalOperator; 59:25
+    ConditionalExpression (`levelStem`); 65:28 StringLiteral (`geojsonUrlFor`); 116:23 EqualityOperator; 116:51 AssignmentOperator (`resolveEntry`); 172:10 y 172:64
+    ConditionalExpression (`crumbsMatch`).
+  - `nav.ts`, sin cubrir por las unitarias (las cubren las de componentes, que Stryker no ejecuta): 143:103 a
+    147:30 (`skippableFeature`, 21 mutantes: BlockStatement, BooleanLiteral, ConditionalExpression,
+    EqualityOperator, LogicalOperator, OptionalChaining y ObjectLiteral) y 156:104 a 159:26 (`redirectTarget`, 8:
+    BlockStatement, BooleanLiteral, ConditionalExpression, LogicalOperator, ObjectLiteral y ArithmeticOperator).
+  - `sources.ts`, vivos: 19:37 y 19:56 ObjectLiteral; 19:66 StringLiteral; 23:7 ConditionalExpression y
+    LogicalOperator (`fetchGeoCollection`); 189:38 MethodExpression; 194:41 ArrayDeclaration (`loadChains`).
+  - `sources.ts`, sin cubrir: 13:25 ConditionalExpression (2) y EqualityOperator; 13:45 y 13:75 StringLiteral
+    (`absoluteUrl` sin `base`); 32:101 BlockStatement; 34:23 ObjectLiteral (`loadGeoLevel`); 37:138
+    BlockStatement; 39:10 ConditionalExpression (2), EqualityOperator y OptionalChaining; 39:27 StringLiteral
+    (`geojsonSource`).
+  - Cobertura de líneas (vitest) por debajo del 80 % en ficheros tocados: `src/map/engine.ts`, 76,47 % en la línea
+    base y en la rama (la línea nueva, `Protocol({ metadata: true })`, está cubierta). `src/map/i18n.ts` (78,26 %)
+    no se toca: el texto nuevo va en `src/locales/*/map.json`.
+  - Dos limitaciones con teselas que quedan: las migas que se abren desde la URL llevan nombre (de la API) pero no
+    caja, y no saltan los niveles de una sola delimitación sin abrirlos (`loadFeaturesOf` sigue sin leer la
+    geometría de un nivel de teselas); y la atribución sólo se lee de las fuentes `pmtiles` (no hay GeoJSON real).
+    Lo que ve el usuario por la falta de caja: al subir desde una URL abierta con teselas (p. ej. de
+    `level=city&code=28` a «España»), el encuadre y el recuento del estado («16 comunidades» de 19) salen de las
+    teselas cargadas con la cámara donde estaba; el recuento parcial es un dato incorrecto en pantalla, no sólo un
+    encuadre feo. Se pide como B-29 en `front/react/docs/PETICIONES-BACKEND.md` (un `/geo/karpo.bbox.json` que
+    genere `tools/geo/build.sh`, no la API); con la caja, el front tendría que encuadrar a ella antes de leer las
+    entidades.
 
 ### 3. PoC Frontend: Evaluación de Stack Ligero (Svelte 5 / SolidJS)
 - Prototipar la interfaz de listado y ficha de `Parties`.

@@ -13,14 +13,20 @@
 //                      para todo y sale (código 0 si va bien)
 //           --keep     no borra la carpeta temporal al terminar
 //           --no-vite  no arranca Vite (sólo Go sembrado)
+//           --pmtiles <fichero>
+//                      Go sirve ese PMTiles real en /geo/karpo.pmtiles (KARPO_PMTILES) y el front lo usa
+//                      en todos los niveles de los mapas (fuente `karpo-pmtiles`, por el proxy de Vite).
+//                      Con --smoke se comprueba además la lectura por rangos, directa y por el proxy.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { freePort, installCleanup, killAllTracked, spawnTracked, waitForUrl } from './lib/procesos.mjs';
 import { randomPassword, seed, summarize } from './seed-karpo.mjs';
+
+export { withMapSource } from './lib/map-source.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const FRONT_DIR = path.resolve(here, '..');
@@ -30,24 +36,76 @@ export const PID_FILE = path.join(LOCAL_DIR, 'pids.json');
 export const CREDENTIALS_FILE = path.join(LOCAL_DIR, 'credenciales.json');
 export const SEED_REPORT_FILE = path.join(LOCAL_DIR, 'siembra.json');
 export const VITE_CONFIG_FILE = path.join(LOCAL_DIR, 'vite.config.mjs');
+/** Ruta pública del PMTiles que sirve Go (host/serve, KARPO_PMTILES) y fuente del manifiesto que la declara. */
+export const PMTILES_PATH = '/geo/karpo.pmtiles';
+export const PMTILES_SOURCE = 'karpo-pmtiles';
 
 /**
  * Configuración de Vite para el modo local. Vite no admite `--mode local` (choca con los ficheros
  * .env.local), así que se arranca con otro nombre de modo y esta configuración, que parte de la
  * del proyecto y le añade el proxy de /api, /healthz y /readyz a KARPO_URL (Go no tiene CORS).
  */
-export const VITE_CONFIG_SOURCE = `import baseConfig from '../vite.config.ts';
+export const VITE_CONFIG_SOURCE = `import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import baseConfig from '../vite.config.ts';
+import { withMapSource } from '../scripts/lib/map-source.mjs';
 
-const PROXIED = ['/api', '/healthz', '/readyz'];
+// Con KARPO_MAP_SOURCE (karpo:local --pmtiles) el PMTiles real de Go pasa también por el proxy y el
+// manifiesto se sirve con esa fuente en todos los niveles de los mapas.
+const mapSource = process.env.KARPO_MAP_SOURCE;
+const PROXIED = ['/api', '/healthz', '/readyz', ...(mapSource ? ['${PMTILES_PATH}'] : [])];
+
+function manifestWithMapSource() {
+  const file = path.resolve(process.cwd(), 'demo/config/manifest.json');
+  const serve = (req, res, next) => {
+    if (req.method !== 'GET' || (req.url ?? '').split('?')[0] !== '/config/manifest.json') return next();
+    const manifest = withMapSource(JSON.parse(readFileSync(file, 'utf8')), mapSource);
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify(manifest));
+  };
+  return {
+    name: 'karpo-local-map-source',
+    configureServer(server) {
+      server.middlewares.use(serve);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(serve);
+    },
+  };
+}
 
 export default async (env) => {
   const base = typeof baseConfig === 'function' ? await baseConfig(env) : await baseConfig;
   const target = process.env.KARPO_URL;
   if (!target) throw new Error('Falta KARPO_URL (usa npm run karpo:local).');
   const proxy = Object.fromEntries(PROXIED.map((prefix) => [prefix, { target, changeOrigin: true }]));
-  return { ...base, server: { ...base.server, proxy }, preview: { ...base.preview, proxy } };
+  const plugins = mapSource ? [manifestWithMapSource(), ...(base.plugins ?? [])] : base.plugins;
+  return { ...base, plugins, server: { ...base.server, proxy }, preview: { ...base.preview, proxy } };
 };
 `;
+
+/** Valor de una opción con argumento (`--pmtiles <fichero>`); `undefined` si no está. Lanza si falta el valor. */
+export function optionValue(argv, name) {
+  const at = argv.indexOf(name);
+  if (at < 0) return undefined;
+  const value = argv[at + 1];
+  if (value === undefined || value.startsWith('--')) throw new Error(`${name} necesita un fichero`);
+  return value;
+}
+
+/** Ruta absoluta de un PMTiles que existe y es un fichero; lanza nombrándolo si no. */
+export function resolvePmtiles(file, cwd = process.cwd()) {
+  const absolute = path.resolve(cwd, file);
+  let stats;
+  try {
+    stats = statSync(absolute);
+  } catch {
+    throw new Error(`no existe el PMTiles ${absolute}`);
+  }
+  if (!stats.isFile()) throw new Error(`${absolute} no es un fichero`);
+  return absolute;
+}
 
 const BOOTSTRAP_USER = 'admin';
 
@@ -72,10 +130,13 @@ function build(output) {
 }
 
 async function main() {
-  const args = new Set(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const args = new Set(argv);
   const smoke = args.has('--smoke');
   const keep = args.has('--keep');
   const withVite = !args.has('--no-vite');
+  const pmtilesOption = optionValue(argv, '--pmtiles');
+  const pmtiles = pmtilesOption === undefined ? undefined : resolvePmtiles(pmtilesOption);
 
   installCleanup();
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'karpo-local-'));
@@ -105,7 +166,9 @@ async function main() {
     KARPO_BOOTSTRAP_ADMIN_USER: BOOTSTRAP_USER,
     KARPO_BOOTSTRAP_ADMIN_PASSWORD: bootstrapPassword,
     KARPO_EXPORTS_DIR: path.join(tmp, 'exports'),
+    ...(pmtiles ? { KARPO_PMTILES: pmtiles } : {}),
   };
+  if (pmtiles) log(`Go sirve ${pmtiles} en ${PMTILES_PATH}`);
 
   log('aplicando el esquema (karpo migrate)…');
   const migrated = spawnSync(binary, ['migrate'], { cwd: tmp, env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
@@ -149,7 +212,7 @@ async function main() {
     const vite = spawnTracked(process.execPath, viteArgs, {
       name: 'vite',
       cwd: FRONT_DIR,
-      env: { KARPO_URL: goUrl },
+      env: { KARPO_URL: goUrl, ...(pmtiles ? { KARPO_MAP_SOURCE: PMTILES_SOURCE } : {}) },
       stdio: 'inherit',
       pidFile: PID_FILE,
     });
@@ -164,7 +227,7 @@ async function main() {
   }
 
   if (smoke) {
-    const checks = await runSmoke({ goUrl, viteUrl, credentials: result.credentials });
+    const checks = await runSmoke({ goUrl, viteUrl, credentials: result.credentials, pmtiles: Boolean(pmtiles) });
     console.log(checks.lines.join('\n'));
     shutdown(checks.ok ? 0 : 1);
     return;
@@ -173,8 +236,23 @@ async function main() {
   await new Promise(() => {});
 }
 
-/** Login y GET /api/v1/facilities contra Go y, si hay Vite, también por su proxy. */
-export async function runSmoke({ goUrl, viteUrl, credentials }) {
+/**
+ * Comprueba la cabecera de un PMTiles leída por rangos: `206`, `Accept-Ranges: bytes` y 127 bytes que
+ * empiezan por `PMTiles` y la versión 3. Devuelve `null` si está bien o lo que falla.
+ */
+export async function checkPmtilesRange(url) {
+  const res = await fetch(url, { headers: { Range: 'bytes=0-126' } });
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const problems = [];
+  if (res.status !== 206) problems.push(`HTTP ${res.status}`);
+  if (res.headers.get('accept-ranges') !== 'bytes') problems.push(`Accept-Ranges ${res.headers.get('accept-ranges') ?? 'ausente'}`);
+  if (bytes.length !== 127) problems.push(`${bytes.length} bytes`);
+  if (new TextDecoder().decode(bytes.subarray(0, 7)) !== 'PMTiles' || bytes[7] !== 3) problems.push('no es un PMTiles v3');
+  return problems.length === 0 ? null : problems.join(', ');
+}
+
+/** Login y GET /api/v1/facilities contra Go y, si hay Vite, también por su proxy; con `pmtiles`, el fichero real. */
+export async function runSmoke({ goUrl, viteUrl, credentials, pmtiles = false }) {
   const lines = [];
   let ok = true;
   const check = (label, pass, detail = '') => {
@@ -200,6 +278,18 @@ export async function runSmoke({ goUrl, viteUrl, credentials }) {
     check('GET /config/go/facilities/facility.config.json por Vite', config.status === 200, `HTTP ${config.status}`);
     const manifest = await fetch(`${viteUrl}/config/manifest.json`);
     check('GET /config/manifest.json por Vite', manifest.status === 200, `HTTP ${manifest.status}`);
+    if (pmtiles && manifest.status === 200) {
+      const body = await manifest.json();
+      const levels = body.entities.flatMap((e) => (e.overlay?.views ?? []).filter((v) => v.kind === 'map').flatMap((v) => v.levels));
+      check(`los mapas del manifiesto usan ${PMTILES_SOURCE}`, levels.length > 0 && levels.every((l) => l.source === PMTILES_SOURCE));
+    }
+  }
+  if (pmtiles) {
+    for (const [name, base] of [['Go', goUrl], ['Vite (proxy)', viteUrl]]) {
+      if (!base) continue;
+      const problem = await checkPmtilesRange(`${base}${PMTILES_PATH}`);
+      check(`GET ${PMTILES_PATH} por rangos por ${name}`, problem === null, problem ?? '206, 127 bytes, PMTiles v3');
+    }
   }
   return { ok, lines: ['Comprobación:', ...lines] };
 }

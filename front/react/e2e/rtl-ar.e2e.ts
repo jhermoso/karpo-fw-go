@@ -201,7 +201,7 @@ e2eSuite('rtl-ar', ({ open }) => {
   });
 
   it('las migas del mapa se leen de derecha a izquierda, con el país en árabe, y «subir un nivel» queda al otro extremo', async () => {
-    const { page } = await open({ ...AR, path: '/facility?view=map&level=city&code=ES300', ready: MAP_READY });
+    const { page } = await open({ ...AR, path: '/facility?view=map&level=city&code=28', ready: MAP_READY });
     const crumbs = page.getByRole('navigation', { name: 'مسار الخريطة' }).locator('li');
     await count(crumbs).toBe(4);
     expect((await crumbs.allTextContents()).map((item) => item.trim())).toEqual(['العالم', 'إسبانيا', 'Comunidad de Madrid', 'Madrid']);
@@ -283,7 +283,7 @@ e2eSuite('rtl-ar', ({ open }) => {
     const withDigits = (await legend.allTextContents()).filter((value) => /[0-9]/.test(value));
     expect(withDigits.length).toBeGreaterThan(0);
     for (const value of withDigits) expect(value, 'cada cifra de la leyenda va aislada').toMatch(new RegExp(`${FSI}[^${PDI}]*[0-9][^${PDI}]*${PDI}`));
-    await world.go('/facility?view=map&level=city&code=ES300', MAP_READY);
+    await world.go('/facility?view=map&level=city&code=28', MAP_READY);
     await poll(async () => (await world.page.getByRole('status').filter({ hasText: 'المدينة' }).first().textContent()) ?? '').toBe(
       `${isolated('المدينة')}: ${isolated(14)} حدًّا إداريًا.`,
     );

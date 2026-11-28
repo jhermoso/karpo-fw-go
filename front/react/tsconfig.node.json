@@ -19,6 +19,7 @@
     "vite.map-css.config.ts",
     "vitest.config.ts",
     "vitest.e2e.config.ts",
+    "vitest.stryker.config.ts",
     "build"
   ]
 }

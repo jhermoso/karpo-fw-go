@@ -1,6 +1,9 @@
 // Delimitaciones geográficas (A2 §5): `GET /api/geography/boundaries` y `/{id}` con la cadena de
 // antecesores. Fuera de /api/v1: páginas {items,total,number,size,totalPages}, errores en lista.
-// La geografía de la demo es la de España (7 + 19 + 59 + muestra de municipios) y los países.
+// La geografía de la demo es la de España (7 + 19 + 59 + muestra de municipios) y los países. Cada
+// delimitación del mapa trae, como en Go (B-2), su clave `code` (ISO 3166-1/2, INE o, la isla, NUTS 3)
+// y la de su padre en el mapa, `parentCode`; el NUTS 1 no tiene ninguna de las dos. El filtro `q`
+// busca también por los códigos (en Go sólo por el nombre).
 import { http, type HttpHandler } from 'msw';
 import type { DemoBoundary } from '../../data/dataset.mjs';
 import { fold, isUuid, json, numberSizePage, parseNumberSize, preflight, problem, slice } from '../http';
