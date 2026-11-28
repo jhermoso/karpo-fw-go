@@ -194,3 +194,52 @@ func TestGetBoundary_AncestorsCarryLevelAndCodes(t *testing.T) {
 			d.Code, d.ParentCode, prov.Code, prov.ParentCode, ccaa.Code, ccaa.ParentCode, es.Code, es.ParentCode)
 	}
 }
+
+// Un municipio de Mallorca sube por isla (ES532) y provincia 07 sin nivel. La isla trae como
+// parentCode el code de su comunidad (ES-IB), saltándose la provincia; la provincia, que no tiene
+// clave en el mapa, no tiene code ni parentCode, igual que en domain.MapParents. La ficha no hace
+// consultas Find.
+func TestGetBoundary_InsularAncestorsPointToTheirCommunity(t *testing.T) {
+	ctx, mod, counter := mapFixture(t)
+	ports := mod.Ports
+	ports.Boundaries = counter
+	svc := gapp.NewService(ports)
+	page, err := svc.SearchBoundaries.Handle(ctx, gapp.SearchBoundaries{Country: "ES", Level: "local", Text: "Palma", Size: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ""
+	for _, b := range page.Items {
+		if b.INE == "07040" {
+			id = b.ID
+		}
+	}
+	if id == "" {
+		t.Fatalf("no encuentro Palma (07040) en la semilla: %+v", page.Items)
+	}
+	counter.finds = 0
+	d, err := svc.GetBoundary.Handle(ctx, gapp.GetBoundary{ID: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if counter.finds != 0 {
+		t.Errorf("GetBoundary hizo %d consultas Find; ninguna esperada", counter.finds)
+	}
+	var island, province *gapp.BoundaryDTO
+	for i := range d.Ancestors {
+		a := &d.Ancestors[i]
+		switch {
+		case a.NUTS == "ES532":
+			island = a
+		case a.INE == "07" && a.Level == "":
+			province = a
+		}
+	}
+	if island == nil || province == nil {
+		t.Fatalf("antecesores de Palma: %+v", d.Ancestors)
+	}
+	if d.ParentCode != "ES532" || island.Code != "ES532" || island.ParentCode != "ES-IB" || province.Code != "" || province.ParentCode != "" {
+		t.Errorf("claves: municipio →%s, isla %s→%s, provincia %q→%s",
+			d.ParentCode, island.Code, island.ParentCode, province.Code, province.ParentCode)
+	}
+}

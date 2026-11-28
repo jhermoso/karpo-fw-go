@@ -23,6 +23,8 @@ func chainParents(b *domain.Boundary, chain []*domain.Boundary) map[domain.Bound
 	for _, x := range all {
 		byID[x.ID()] = x
 	}
+	// El error se descarta a sabiendas: la carga es en memoria, sobre la cadena ya leída, y nunca
+	// devuelve error; un antecesor que falte sólo deja su parentCode vacío.
 	parents, _ := domain.MapParents(all, MaxDepth, func(ids []domain.BoundaryID) ([]*domain.Boundary, error) {
 		out := make([]*domain.Boundary, 0, len(ids))
 		for _, id := range ids {
