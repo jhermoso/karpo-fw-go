@@ -24,11 +24,11 @@ describe('capturas', () => {
     expect(isRtl({ options: { lng: 'en', dir: 'rtl' } })).toBe(true);
   });
 
-  it('la escena mapa-region enseña varias delimitaciones del nivel región (Cataluña, ES51), no una sola que se salta', () => {
+  it('la escena mapa-region enseña varias delimitaciones del nivel región (Cataluña, ES-CT), no una sola que se salta', () => {
     const region = SCENES.find((scene) => scene.id === 'mapa-region');
-    // `level=region&code=ES` no existe en la demo (no hay region-ES.geojson: «No hay geometría para ES»); ES30 (Madrid)
+    // `level=region&code=ES` no existe en la demo (no hay region-ES.geojson: «No hay geometría para ES»); ES-MD (Madrid)
     // tiene una sola provincia y el nivel se salta.
-    expect(region?.path).toBe('/facility?view=map&level=region&code=ES51');
+    expect(region?.path).toBe('/facility?view=map&level=region&code=ES-CT');
     expect(region?.shows).toMatch(/cuatro delimitaciones/);
   });
 

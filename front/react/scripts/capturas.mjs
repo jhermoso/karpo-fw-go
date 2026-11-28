@@ -197,8 +197,8 @@ export const SCENES = Object.freeze([
   },
   { id: 'mapa-mundo', title: 'Mapa · mundo', shows: 'Instalaciones por país (coropletas)', path: '/facility?view=map&level=world', ready: MAP_READY },
   { id: 'mapa-pais', title: 'Mapa · país', shows: 'Comunidades autónomas de España', path: '/facility?view=map&level=country&code=ES', ready: MAP_READY },
-  { id: 'mapa-region', title: 'Mapa · región', shows: 'Provincias de Cataluña (nivel región): cuatro delimitaciones, una con datos y tres sin dato', path: '/facility?view=map&level=region&code=ES51', ready: MAP_READY },
-  { id: 'mapa-ciudad', title: 'Mapa · ciudad', shows: 'Municipios de Madrid con las migas completas', path: '/facility?view=map&level=city&code=ES300', ready: MAP_READY },
+  { id: 'mapa-region', title: 'Mapa · región', shows: 'Provincias de Cataluña (nivel región): cuatro delimitaciones, una con datos y tres sin dato', path: '/facility?view=map&level=region&code=ES-CT', ready: MAP_READY },
+  { id: 'mapa-ciudad', title: 'Mapa · ciudad', shows: 'Municipios de Madrid con las migas completas', path: '/facility?view=map&level=city&code=28', ready: MAP_READY },
   {
     id: 'ayuda-recorrido',
     title: 'Ayuda guiada',

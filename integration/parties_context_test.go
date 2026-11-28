@@ -17,6 +17,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 	"github.com/jhermoso/karpo-fw-go/pkg/time/fake"
 )
 
@@ -24,9 +25,9 @@ import (
 // catálogos sembrados (los mismos GUID que en C#, también en el orden de bytes de .NET en Oracle),
 // roles con vigencia traducidos a SQL (EXISTS + fin que admite NULL), relaciones, directorio y auditoría.
 func TestPartiesContext(t *testing.T) {
-	for _, e := range engines {
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+	for _, e := range enginetest.Engines() {
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			dropPartiesTables(ctx, db)
 			m, err := infrastructure.Migrator(db)

@@ -25,15 +25,16 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestSecurityConformance ejecuta la batería de mapeo de Security en cada motor: la semilla con los
 // GUID de C#, cada especificación en SQL frente a su evaluación en memoria, idas y vueltas, hijos
 // reemplazados con el agregado y los índices únicos en los que se apoya el dominio.
 func TestSecurityConformance(t *testing.T) {
-	for _, e := range engines {
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+	for _, e := range enginetest.Engines() {
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			securityconformance.GrantedBackfill(t, db) // la migración 4 sobre una base con las tres primeras
 			// La migración 5 (D-135) sobre una base con las cuatro primeras.
@@ -62,12 +63,12 @@ func TestSecurityConformance(t *testing.T) {
 // sesiones con detección de reutilización, la administración delegada, y Parties autorizado a
 // través del authz.Directory real leído de la base de datos en cada resolución.
 func TestSecurityContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			sinfra.DropAll(ctx, db)
 			dropPartiesTables(ctx, db)

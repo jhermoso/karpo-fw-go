@@ -9,5 +9,5 @@ docs/capturas/*.png
 !docs/capturas/cuadricula-editable-claro.png
 !docs/capturas/mapa-pais-oscuro.png
 !docs/capturas/organigrama-diagrama-rtl.png
-reports/
-.stryker-tmp/
+reports
+.stryker-tmp

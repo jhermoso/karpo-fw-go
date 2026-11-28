@@ -22,6 +22,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestDocumentsContext ejecuta Documents en cada motor, alimentado con el Published Language de
@@ -29,12 +30,12 @@ import (
 // rompe aquí): el registro a través del inbox SQL, una entrada por hecho, cancelaciones, la ida y
 // vuelta de las columnas opcionales, las búsquedas (texto, fechas, party) y el rastro.
 func TestDocumentsContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			dinfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{dinfra.Migrations()})

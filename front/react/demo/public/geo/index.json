@@ -2,7 +2,7 @@
   "version": 1,
   "schematic": true,
   "notice": "Geometría esquemática de demostración: no es cartografía. Generada por scripts/gen-geo.mjs.",
-  "fileStem": "world | <nivel>-<código del padre>: country-ES, region-ES30, city-ES300",
+  "fileStem": "world | <nivel>-<código del padre>: country-ES, region-ES-MD, city-28",
   "levels": [
     "world",
     "country",
@@ -37,9 +37,9 @@
       ]
     },
     {
-      "file": "region-ES11.geojson",
+      "file": "region-ES-GA.geojson",
       "level": "region",
-      "code": "ES11",
+      "code": "ES-GA",
       "featureLevel": "3",
       "features": 4,
       "bbox": [
@@ -50,9 +50,9 @@
       ]
     },
     {
-      "file": "region-ES12.geojson",
+      "file": "region-ES-AS.geojson",
       "level": "region",
-      "code": "ES12",
+      "code": "ES-AS",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -63,9 +63,9 @@
       ]
     },
     {
-      "file": "region-ES13.geojson",
+      "file": "region-ES-CB.geojson",
       "level": "region",
-      "code": "ES13",
+      "code": "ES-CB",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -76,9 +76,9 @@
       ]
     },
     {
-      "file": "region-ES21.geojson",
+      "file": "region-ES-PV.geojson",
       "level": "region",
-      "code": "ES21",
+      "code": "ES-PV",
       "featureLevel": "3",
       "features": 3,
       "bbox": [
@@ -89,9 +89,9 @@
       ]
     },
     {
-      "file": "region-ES22.geojson",
+      "file": "region-ES-NA.geojson",
       "level": "region",
-      "code": "ES22",
+      "code": "ES-NA",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -102,9 +102,9 @@
       ]
     },
     {
-      "file": "region-ES23.geojson",
+      "file": "region-ES-RI.geojson",
       "level": "region",
-      "code": "ES23",
+      "code": "ES-RI",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -115,9 +115,9 @@
       ]
     },
     {
-      "file": "region-ES24.geojson",
+      "file": "region-ES-AR.geojson",
       "level": "region",
-      "code": "ES24",
+      "code": "ES-AR",
       "featureLevel": "3",
       "features": 3,
       "bbox": [
@@ -128,9 +128,9 @@
       ]
     },
     {
-      "file": "region-ES30.geojson",
+      "file": "region-ES-MD.geojson",
       "level": "region",
-      "code": "ES30",
+      "code": "ES-MD",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -141,9 +141,9 @@
       ]
     },
     {
-      "file": "region-ES41.geojson",
+      "file": "region-ES-CL.geojson",
       "level": "region",
-      "code": "ES41",
+      "code": "ES-CL",
       "featureLevel": "3",
       "features": 9,
       "bbox": [
@@ -154,9 +154,9 @@
       ]
     },
     {
-      "file": "region-ES42.geojson",
+      "file": "region-ES-CM.geojson",
       "level": "region",
-      "code": "ES42",
+      "code": "ES-CM",
       "featureLevel": "3",
       "features": 5,
       "bbox": [
@@ -167,9 +167,9 @@
       ]
     },
     {
-      "file": "region-ES43.geojson",
+      "file": "region-ES-EX.geojson",
       "level": "region",
-      "code": "ES43",
+      "code": "ES-EX",
       "featureLevel": "3",
       "features": 2,
       "bbox": [
@@ -180,9 +180,9 @@
       ]
     },
     {
-      "file": "region-ES51.geojson",
+      "file": "region-ES-CT.geojson",
       "level": "region",
-      "code": "ES51",
+      "code": "ES-CT",
       "featureLevel": "3",
       "features": 4,
       "bbox": [
@@ -193,9 +193,9 @@
       ]
     },
     {
-      "file": "region-ES52.geojson",
+      "file": "region-ES-VC.geojson",
       "level": "region",
-      "code": "ES52",
+      "code": "ES-VC",
       "featureLevel": "3",
       "features": 3,
       "bbox": [
@@ -206,9 +206,9 @@
       ]
     },
     {
-      "file": "region-ES53.geojson",
+      "file": "region-ES-IB.geojson",
       "level": "region",
-      "code": "ES53",
+      "code": "ES-IB",
       "featureLevel": "3",
       "features": 3,
       "bbox": [
@@ -219,9 +219,9 @@
       ]
     },
     {
-      "file": "region-ES61.geojson",
+      "file": "region-ES-AN.geojson",
       "level": "region",
-      "code": "ES61",
+      "code": "ES-AN",
       "featureLevel": "3",
       "features": 8,
       "bbox": [
@@ -232,9 +232,9 @@
       ]
     },
     {
-      "file": "region-ES62.geojson",
+      "file": "region-ES-MC.geojson",
       "level": "region",
-      "code": "ES62",
+      "code": "ES-MC",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -245,9 +245,9 @@
       ]
     },
     {
-      "file": "region-ES63.geojson",
+      "file": "region-ES-CE.geojson",
       "level": "region",
-      "code": "ES63",
+      "code": "ES-CE",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -258,9 +258,9 @@
       ]
     },
     {
-      "file": "region-ES64.geojson",
+      "file": "region-ES-ML.geojson",
       "level": "region",
-      "code": "ES64",
+      "code": "ES-ML",
       "featureLevel": "3",
       "features": 1,
       "bbox": [
@@ -271,9 +271,9 @@
       ]
     },
     {
-      "file": "region-ES70.geojson",
+      "file": "region-ES-CN.geojson",
       "level": "region",
-      "code": "ES70",
+      "code": "ES-CN",
       "featureLevel": "3",
       "features": 7,
       "bbox": [
@@ -284,9 +284,9 @@
       ]
     },
     {
-      "file": "city-ES300.geojson",
+      "file": "city-28.geojson",
       "level": "city",
-      "code": "ES300",
+      "code": "28",
       "featureLevel": "local",
       "features": 14,
       "bbox": [
@@ -297,9 +297,9 @@
       ]
     },
     {
-      "file": "city-ES511.geojson",
+      "file": "city-08.geojson",
       "level": "city",
-      "code": "ES511",
+      "code": "08",
       "featureLevel": "local",
       "features": 14,
       "bbox": [

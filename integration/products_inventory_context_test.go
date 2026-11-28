@@ -24,6 +24,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestProductsAndInventoryContexts ejecuta Products e Inventory con Parties en cada motor.
@@ -34,12 +35,12 @@ import (
 // origen, salida, reserva y su salida, traspaso, recuento, la ficha de stock en orden de registro,
 // valoración y disponibilidad.
 func TestProductsAndInventoryContexts(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			iinfra.DropAll(ctx, db)
 			dinfra.DropAll(ctx, db)

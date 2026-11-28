@@ -14,6 +14,7 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // financialOf hace de Parties: las empresas que son entidades financieras.
@@ -44,12 +45,12 @@ func (f financialOf) Holders(context.Context, mapp.FeatureRef) ([]fw.UUID, error
 // encendido a mano la capacidad financiera cuando ésta empieza a deducirse de lo que es la empresa:
 // lo registrado se queda en la tabla y deja de contar, se pregunte como se pregunte.
 func TestModulesDerivedCapability(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			minfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{minfra.Migrations()})

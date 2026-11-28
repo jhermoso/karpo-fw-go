@@ -38,6 +38,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestPurchasesContext ejecuta Purchases con Fiscal, Payments, Accounting y Parties en cada motor:
@@ -46,12 +47,12 @@ import (
 // desglose y cuentas, las cuentas por pagar, asientos y retenciones alimentados a través de los
 // inbox SQL, y una cancelación.
 func TestPurchasesContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			uinfra.DropAll(ctx, db)
 			yinfra.DropAll(ctx, db)

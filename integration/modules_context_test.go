@@ -15,6 +15,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestModulesContext ejecuta Modules en cada motor: el catálogo semilla añadido una sola vez, el
@@ -22,12 +23,12 @@ import (
 // el sector único de una empresa, la retirada, lo que ven quien llama con ámbito y un administrador
 // global, el puerto al que preguntan otros contextos y el Published Language en el outbox.
 func TestModulesContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			minfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{minfra.Migrations()})

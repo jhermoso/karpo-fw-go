@@ -34,6 +34,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestOrdersInvoicing ejecuta el ciclo de venta en cada motor con siete contextos migrados en la
@@ -44,12 +45,12 @@ import (
 // grande vale lo mismo en el pedido, en el albarán y en la factura del cierre, pasando por las
 // columnas nuevas (migración 8 de Orders y 13 de Billing).
 func TestOrdersInvoicing(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			oinfra.DropAll(ctx, db)
 			iinfra.DropAll(ctx, db)

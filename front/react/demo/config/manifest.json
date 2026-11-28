@@ -12,7 +12,8 @@
   "map": {
     "sources": {
       "demo-geojson": { "type": "geojson", "url": "/geo/{level}.geojson", "schematic": true },
-      "demo-pmtiles": { "type": "pmtiles", "url": "/geo/karpo-demo.pmtiles", "layer": "boundaries", "schematic": true }
+      "demo-pmtiles": { "type": "pmtiles", "url": "/geo/karpo-demo.pmtiles", "layer": "boundaries", "schematic": true },
+      "karpo-pmtiles": { "type": "pmtiles", "url": "/geo/karpo.pmtiles", "layer": "boundaries" }
     }
   },
   "entities": [
@@ -44,8 +45,8 @@
             "levels": [
               { "id": "world", "labelKey": "map.levels.world", "boundaryLevel": "country", "codeProperty": "code", "source": "demo-geojson", "defaultCode": null },
               { "id": "country", "labelKey": "map.levels.country", "boundaryLevel": "2", "codeProperty": "code", "source": "demo-geojson", "defaultCode": "ES" },
-              { "id": "region", "labelKey": "map.levels.region", "boundaryLevel": "3", "codeProperty": "code", "source": "demo-geojson", "defaultCode": "ES30" },
-              { "id": "city", "labelKey": "map.levels.city", "boundaryLevel": "local", "codeProperty": "code", "source": "demo-geojson", "defaultCode": "ES300" }
+              { "id": "region", "labelKey": "map.levels.region", "boundaryLevel": "3", "codeProperty": "code", "source": "demo-geojson", "defaultCode": "ES-MD" },
+              { "id": "city", "labelKey": "map.levels.city", "boundaryLevel": "local", "codeProperty": "code", "source": "demo-geojson", "defaultCode": "28" }
             ]
           }
         ],

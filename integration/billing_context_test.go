@@ -29,6 +29,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestBillingContext ejecuta Billing con Fiscal y Parties en cada motor: series, líneas de factura
@@ -36,12 +37,12 @@ import (
 // numeración sin huecos en la misma transacción, factura rectificativa que referencia a la
 // original (FK a sí misma).
 func TestBillingContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			binfra.DropAll(ctx, db)
 			finfra.DropAll(ctx, db)

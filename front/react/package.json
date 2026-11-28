@@ -56,7 +56,8 @@
     "prepublishOnly": "node scripts/no-publish.mjs",
     "icons:gen": "node scripts/gen-icons.mjs",
     "i18n:demo": "node scripts/gen-demo-i18n.mjs",
-    "presupuesto": "node scripts/presupuesto.mjs"
+    "presupuesto": "node scripts/presupuesto.mjs",
+    "mutacion": "stryker run"
   },
   "peerDependencies": {
     "react": ">=19.2.7",

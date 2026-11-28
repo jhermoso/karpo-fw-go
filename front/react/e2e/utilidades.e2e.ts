@@ -182,8 +182,8 @@ describe('capturas (PLAN §7 y ronda 2)', () => {
     expect(maps).toEqual([
       '/facility?view=map&level=world',
       '/facility?view=map&level=country&code=ES',
-      '/facility?view=map&level=region&code=ES51',
-      '/facility?view=map&level=city&code=ES300',
+      '/facility?view=map&level=region&code=ES-CT',
+      '/facility?view=map&level=city&code=28',
     ]);
   });
 

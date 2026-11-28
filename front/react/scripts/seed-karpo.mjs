@@ -222,16 +222,17 @@ export async function seed(options) {
     return undefined;
   });
 
-  // Delimitaciones por código: país, NUTS y LAU/INE.
+  // Delimitaciones por código: país (ISO), comunidades, provincias e islas por la clave del mapa de la
+  // API (`code`: ISO 3166-2, INE o NUTS 3; B-2) y municipios por LAU/INE.
   const goCountry = new Map();
-  const goByNuts = new Map();
+  const goByCode = new Map();
   const goByLau = new Map();
   async function boundaries(query) {
     const res = await client.request('GET', `/api/geography/boundaries?${query}&size=1000`);
     return res.status === 200 ? res.body.items : [];
   }
-  for (const b of await boundaries('level=2&country=ES')) goByNuts.set(b.nutsCode, b.id);
-  for (const b of await boundaries('level=3&country=ES')) goByNuts.set(b.nutsCode, b.id);
+  for (const b of await boundaries('level=2&country=ES')) if (b.code) goByCode.set(b.code, b.id);
+  for (const b of await boundaries('level=3&country=ES')) if (b.code) goByCode.set(b.code, b.id);
   async function resolveBoundary(b) {
     if (b.level === 'country') {
       if (!goCountry.has(b.geoCode)) {
@@ -240,7 +241,7 @@ export async function seed(options) {
       }
       return goCountry.get(b.geoCode);
     }
-    if (b.nutsCode) return goByNuts.get(b.nutsCode) ?? '';
+    if (b.level === '2' || b.level === '3') return goByCode.get(b.code) ?? '';
     if (b.lauCode) {
       if (!goByLau.has(b.lauCode)) {
         const found = (await boundaries(`level=local&country=ES&q=${encodeURIComponent(b.name)}`)).find((x) => x.lauCode === b.lauCode);
@@ -254,7 +255,7 @@ export async function seed(options) {
   await each('festivos', ds.holidays, async (h) => {
     const target = dsBoundary.get(h.boundary);
     const boundary = target ? await resolveBoundary(target) : '';
-    if (!boundary) return { skip: `delimitación ${target?.nutsCode ?? target?.lauCode ?? target?.geoCode ?? '?'} sin resolver`, label: `${h.date} ${h.name}` };
+    if (!boundary) return { skip: `delimitación ${target?.code ?? target?.lauCode ?? target?.geoCode ?? '?'} sin resolver`, label: `${h.date} ${h.name}` };
     await client.expect('POST', '/api/v1/holidays', { body: { boundary, date: h.date, name: h.name } });
     return undefined;
   });

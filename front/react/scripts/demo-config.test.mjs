@@ -86,7 +86,7 @@ describe('manifiesto', () => {
     const map = overlay.views.find((v) => v.kind === 'map');
     expect(map.boundaryField).toBe('location.geoBoundary');
     expect(map.levels.map((l) => l.id)).toEqual(['world', 'country', 'region', 'city']);
-    expect(map.levels.map((l) => l.defaultCode)).toEqual([null, 'ES', 'ES30', 'ES300']);
+    expect(map.levels.map((l) => l.defaultCode)).toEqual([null, 'ES', 'ES-MD', '28']);
     expect(map.levels.map((l) => l.boundaryLevel)).toEqual(['country', '2', '3', 'local']);
     for (const level of map.levels) expect(Object.keys(manifest.map.sources)).toContain(level.source);
   });
@@ -121,6 +121,11 @@ describe('manifiesto', () => {
     expect(manifest.theme).toEqual({ origin: '/themes/', default: 'modern-flat', available: ['modern-flat', 'classic-1995', 'glossy-2003', 'souq'] });
     expect(manifest.map.sources['demo-geojson']).toMatchObject({ type: 'geojson', url: '/geo/{level}.geojson' });
     expect(manifest.map.sources['demo-pmtiles']).toMatchObject({ type: 'pmtiles', url: '/geo/karpo-demo.pmtiles' });
+    // El PMTiles real que sirve Go (KARPO_PMTILES): no es esquemático y ningún nivel lo usa salvo en `karpo:local --pmtiles`.
+    expect(manifest.map.sources['karpo-pmtiles']).toEqual({ type: 'pmtiles', url: '/geo/karpo.pmtiles', layer: 'boundaries' });
+    const levels = manifest.entities.flatMap((e) => (e.overlay?.views ?? []).filter((v) => v.kind === 'map').flatMap((v) => v.levels));
+    expect(levels.length).toBeGreaterThan(0);
+    expect(levels.some((l) => l.source === 'karpo-pmtiles')).toBe(false);
     expect(manifest.locales).toEqual(['es', 'en', 'ar']);
     expect(manifest.api).toEqual({ baseUrl: '/api', apiVersion: 'v1' });
   });

@@ -195,14 +195,49 @@ describe('geografía', () => {
     for (const b of level('2')) expect(b.nutsCode).toMatch(/^ES\d{2}$/);
     for (const b of level('3')) {
       expect(b.nutsCode).toMatch(/^ES\d{3}$/);
+      // Las islas, como las provincias, cuelgan de su comunidad (en Go, en el mapa).
       expect(byId.get(b.parent).nutsCode).toBe(b.nutsCode.slice(0, 4));
     }
     for (const b of level('local')) {
       expect(b.lauCode).toMatch(/^\d{5}$/);
       expect(b.ineCode).toBe(b.lauCode);
-      expect(['ES300', 'ES511']).toContain(byId.get(b.parent).nutsCode);
+      expect(['28', '08']).toContain(byId.get(b.parent).code);
     }
-    expect(ds.boundaries.find((b) => b.nutsCode === 'ES30').name).toBe('Comunidad de Madrid');
-    expect(ds.boundaries.find((b) => b.nutsCode === 'ES511').name).toBe('Barcelona');
+    expect(ds.boundaries.find((b) => b.code === 'ES-MD').name).toBe('Comunidad de Madrid');
+    expect(ds.boundaries.find((b) => b.code === '08').name).toBe('Barcelona');
+  });
+
+  it('claves del mapa como las de la API (B-2): code en la escalera y parentCode coherente con parent', () => {
+    const byId = new Map(ds.boundaries.map((b) => [b.id, b]));
+    const ladder = ds.boundaries.filter((b) => b.level !== '1');
+    for (const b of ladder) expect(b.code, b.name).toBeTruthy();
+    for (const c of ds.boundaries.filter((b) => b.level === 'country')) {
+      expect(c.code).toBe(c.geoCode);
+      expect(c).not.toHaveProperty('parentCode');
+    }
+    // El NUTS 1 no está en el mapa: ni code ni parentCode.
+    for (const b of ds.boundaries.filter((b) => b.level === '1')) {
+      expect(b).not.toHaveProperty('code');
+      expect(b).not.toHaveProperty('parentCode');
+    }
+    for (const b of ladder.filter((b) => b.level !== 'country')) {
+      // El padre en el mapa es el primer antecesor con clave (la comunidad salta el NUTS 1).
+      let parent = byId.get(b.parent);
+      while (parent && !parent.code) parent = byId.get(parent.parent);
+      expect(b.parentCode, b.name).toBe(parent.code);
+    }
+    const level = (l) => ds.boundaries.filter((b) => b.level === l && b.country === 'ES');
+    for (const b of level('2')) expect(b.code).toMatch(/^ES-[A-Z]{2}$/);
+    for (const b of level('3')) expect(b.code).toMatch(b.typeName === 'Island' ? /^ES[57]\d{2}$/ : /^\d{2}$/);
+    expect(level('3').filter((b) => b.typeName === 'Island')).toHaveLength(10);
+    for (const b of level('local')) expect(b.code).toBe(b.lauCode);
+    // Navarra sale como en Go (el defecto conocido: la clave ISO es ES-NC).
+    expect(ds.boundaries.find((b) => b.nutsCode === 'ES22').code).toBe('ES-NA');
+  });
+
+  it('las claves nuevas no mueven los identificadores deterministas (instalaciones y delimitaciones)', () => {
+    // Valores de la línea base de la tarea (antes de añadir code y parentCode), docs/trabajo/b2-front-mapas.
+    expect(sha256(ds.facilities.map((f) => f.id))).toBe('7646306a46658efec3c5ac3f069fccfebe995b8a2a02e34b01746aab16aa61ee');
+    expect(sha256(ds.boundaries.map((b) => b.id))).toBe('f3b2d1291a9c46f523d8435ed1bea73ab1226e428e8c262c979434fda065ce99');
   });
 });

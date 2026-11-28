@@ -108,10 +108,11 @@ func classification(l domain.CountryLevel) string {
 	return ""
 }
 
-// BoundaryDetailDTO añade los antepasados (el más cercano primero) y las agrupaciones.
+// BoundaryDetailDTO añade los antepasados (el más cercano primero), con los mismos campos
+// que el límite (nivel y códigos), y las agrupaciones.
 type BoundaryDetailDTO struct {
 	BoundaryDTO
-	Ancestors []contracts.BoundaryRef `json:"ancestors"`
+	Ancestors []BoundaryDTO           `json:"ancestors"`
 	Groupings []contracts.BoundaryRef `json:"groupings"`
 }
 
@@ -250,7 +251,7 @@ func NewService(p Ports) *Service {
 			if err != nil {
 				return BoundaryDetailDTO{}, err
 			}
-			ancestors, err := p.Ancestors(ctx, q.ID)
+			chain, err := p.ancestorChain(ctx, b)
 			if err != nil {
 				return BoundaryDetailDTO{}, err
 			}
@@ -264,9 +265,11 @@ func NewService(p Ports) *Service {
 					groupings = append(groupings, ref(g))
 				}
 			}
-			parents, err := mapParents(ctx, p, []*domain.Boundary{b})
-			if err != nil {
-				return BoundaryDetailDTO{}, err
+			// La cadena ya cargada basta para los parentCode: ninguna consulta más.
+			parents := chainParents(b, chain)
+			ancestors := make([]BoundaryDTO, 0, len(chain))
+			for _, a := range chain {
+				ancestors = append(ancestors, boundaryDTO(a, names, parents))
 			}
 			return BoundaryDetailDTO{BoundaryDTO: boundaryDTO(b, names, parents), Ancestors: ancestors, Groupings: groupings}, nil
 		}),

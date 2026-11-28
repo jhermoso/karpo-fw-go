@@ -112,6 +112,8 @@ function MapViewInner({ config, route, navigate, onStatus, view }: EntityViewPro
 
   const navKey = `${nav.index}:${nav.code ?? ''}`;
   const [notice, setNotice] = useState<{ key: string; text: string } | null>(null);
+  /** Atribución que trae la fuente de teselas (Q-8), con la fuente de la que vino. */
+  const [attribution, setAttribution] = useState<{ source: string; text: string } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [activeCode, setActiveCode] = useState<string | null>(null);
   const [canvasReady, setCanvasReady] = useState(false);
@@ -245,10 +247,17 @@ function MapViewInner({ config, route, navigate, onStatus, view }: EntityViewPro
   const legendTitle = view.aggregate === 'sum' && view.valueField ? t('legend.sum', { field: sumField }) : t('legend.count', { name });
 
   const schematic = isSchematicSource(state.sourceId, state.sourceDef);
+  const sourceAttribution = !schematic && attribution?.source === state.sourceId ? attribution.text : '';
+  const onAttribution = useCallback((text: string) => setAttribution({ source: state.sourceId, text }), [state.sourceId]);
+  // La atribución es un texto legal: se escribe tal como viene en la tesela (como texto, nunca como HTML).
   const noticeElement = schematic ? (
     <p ref={noticeRef} data-kx-part="notice" role="note">
       {t('schematic.notice')}
       <span> · {t('schematic.source', { source: state.sourceId })}</span>
+    </p>
+  ) : sourceAttribution !== '' ? (
+    <p ref={noticeRef} data-kx-part="notice" role="note">
+      {t('attribution', { text: sourceAttribution })}
     </p>
   ) : null;
   const hoverFeature = hover ? features.find((f) => f.code === hover) : undefined;
@@ -357,6 +366,7 @@ function MapViewInner({ config, route, navigate, onStatus, view }: EntityViewPro
                   onActivate={enter}
                   onHover={setHover}
                   onFeatures={state.reportFeatures}
+                  onAttribution={onAttribution}
                   onReady={setCanvasReady}
                   onError={setEngineError}
                 />

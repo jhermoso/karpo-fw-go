@@ -6,7 +6,7 @@
 // `version`. Las formas son las de Go (docs/analisis/02-api-karpo-go.md): importes como cadena,
 // fechas YYYY-MM-DD, identificadores y fechas vacías como "", catálogos con los nombres de Go.
 import { COUNTRY_SEEDS } from './countries.mjs';
-import { MUNICIPALITIES, SPAIN_NUTS1, SPAIN_NUTS2, SPAIN_NUTS3 } from './spain.mjs';
+import { MUNICIPALITIES, SPAIN_LEVEL3, SPAIN_NUTS1, SPAIN_REGIONS } from './spain.mjs';
 
 export const SEED = 20261127;
 export const TODAY = '2026-11-27';
@@ -137,6 +137,8 @@ function buildGeography(kit) {
       country: c.alpha2,
       level: 'country',
       active: true,
+      // Clave del mapa (B-2): el país, por su ISO alfa-2 y sin padre.
+      code: c.alpha2,
     });
     const isEs = c.alpha2 === 'ES';
     countries.push({
@@ -163,7 +165,9 @@ function buildGeography(kit) {
     });
   }
 
-  const byNuts = {};
+  // Por clave del mapa (ISO, INE o NUTS 3 de la isla) y, las agrupaciones NUTS 1, por su código NUTS.
+  // `code` y `parentCode` son los de la API de Go (B-2): el NUTS 1 no está en el mapa y no los tiene.
+  const byCode = {};
   const esId = boundaryOf.ES;
   for (const n1 of SPAIN_NUTS1) {
     const b = {
@@ -177,44 +181,47 @@ function buildGeography(kit) {
       parent: esId,
       active: true,
     };
-    byNuts[n1.code] = b;
+    byCode[n1.code] = b;
     boundaries.push(b);
   }
-  for (const n2 of SPAIN_NUTS2) {
+  for (const n2 of SPAIN_REGIONS) {
     const b = {
       id: kit.uuid(),
       name: n2.name,
       type: typeId('Autonomous Community'),
       typeName: 'Autonomous Community',
-      nutsCode: n2.code,
+      nutsCode: n2.nuts,
       country: 'ES',
       level: '2',
-      parent: byNuts[n2.nuts1].id,
+      parent: byCode[n2.nuts1].id,
       active: true,
+      code: n2.code,
+      parentCode: 'ES',
     };
-    byNuts[n2.code] = b;
+    byCode[n2.code] = b;
     boundaries.push(b);
   }
-  const islandCodes = new Set(['ES531', 'ES532', 'ES533', 'ES703', 'ES704', 'ES705', 'ES706', 'ES707', 'ES708', 'ES709']);
-  for (const n3 of SPAIN_NUTS3) {
-    const island = islandCodes.has(n3.code);
+  for (const n3 of SPAIN_LEVEL3) {
+    const island = n3.kind === 'island';
     const b = {
       id: kit.uuid(),
       name: n3.name,
       type: typeId(island ? 'Island' : 'Province'),
       typeName: island ? 'Island' : 'Province',
-      nutsCode: n3.code,
-      ineCode: n3.ine,
+      nutsCode: n3.nuts,
+      ineCode: island ? n3.ine : n3.code,
       country: 'ES',
       level: '3',
-      parent: byNuts[n3.nuts2].id,
+      parent: byCode[n3.region].id,
       active: true,
+      code: n3.code,
+      parentCode: n3.region,
     };
-    byNuts[n3.code] = b;
+    byCode[n3.code] = b;
     boundaries.push(b);
   }
   const municipalities = [];
-  for (const [nuts3, list] of Object.entries(MUNICIPALITIES)) {
+  for (const [province, list] of Object.entries(MUNICIPALITIES)) {
     for (const m of list) {
       const b = {
         id: kit.uuid(),
@@ -225,14 +232,16 @@ function buildGeography(kit) {
         lauCode: m.ine,
         country: 'ES',
         level: 'local',
-        parent: byNuts[nuts3].id,
+        parent: byCode[province].id,
         active: true,
+        code: m.ine,
+        parentCode: province,
       };
-      municipalities.push({ ...m, nuts3, boundary: b.id });
+      municipalities.push({ ...m, province, boundary: b.id });
       boundaries.push(b);
     }
   }
-  return { boundaryTypes, boundaries, countries, boundaryOf, byNuts, municipalities };
+  return { boundaryTypes, boundaries, countries, boundaryOf, byCode, municipalities };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -294,7 +303,7 @@ function buildFacilities(kit, orgs, municipalities) {
   let order = 0;
   for (const [orgIndex, name, ine, street, floors, rooms] of BUILDINGS) {
     const muni = municipalities.find((m) => m.ine === ine);
-    const region = muni.nuts3 === 'ES300' ? 'Madrid' : 'Barcelona';
+    const region = muni.province === '28' ? 'Madrid' : 'Barcelona';
     const location = {
       streetType: street[0],
       line1: street[1],
@@ -369,9 +378,9 @@ function buildWorkCenters(kit, orgs, facilities) {
 
 function buildHolidays(kit, geo) {
   const es = geo.boundaryOf.ES;
-  const madridRegion = geo.byNuts.ES30.id;
+  const madridRegion = geo.byCode['ES-MD'].id;
   const madridCity = geo.municipalities.find((m) => m.ine === '28079').boundary;
-  const cataluna = geo.byNuts.ES51.id;
+  const cataluna = geo.byCode['ES-CT'].id;
   const barcelonaCity = geo.municipalities.find((m) => m.ine === '08019').boundary;
   const nameOf = new Map(geo.boundaries.map((b) => [b.id, b.name]));
   const specs = [

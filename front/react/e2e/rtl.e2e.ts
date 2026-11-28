@@ -103,7 +103,7 @@ e2eSuite('rtl', ({ open }) => {
   });
 
   it('las migas del mapa se leen de derecha a izquierda y la raíz queda a la derecha', async () => {
-    const { page } = await open({ lng: 'en', dir: 'rtl', path: '/facility?view=map&level=city&code=ES300', ready: MAP_READY });
+    const { page } = await open({ lng: 'en', dir: 'rtl', path: '/facility?view=map&level=city&code=28', ready: MAP_READY });
     const crumbs = page.getByRole('navigation', { name: 'Map path' }).locator('li');
     await count(crumbs).toBe(4);
     const names = await crumbs.evaluateAll((items) => items.map((item) => item.textContent?.trim()));

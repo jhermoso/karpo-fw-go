@@ -1,6 +1,12 @@
 // Valor por delimitación (PLAN §4.12): agregado en cliente (`count` o `sum`) de las filas de la
 // entidad por `boundaryField`, subido por la cadena de antecesores (`ancestors[]`) de cada
 // delimitación. Go no tiene agregados por delimitación (A2 §5), así que se hace aquí. Puro.
+//
+// La delimitación se une a la geometría por `code`, la clave pública del mapa que da la API de
+// geografía (B-2): ISO 3166-1 alfa-2 (país), ISO 3166-2 (comunidad), INE (provincia y municipio) y,
+// por excepción provisional, NUTS 3 (isla). La geografía es su única dueña: el front no la fabrica con
+// otros códigos. Lo que no tiene `code` (el NUTS 1, las provincias insulares) no está en el mapa y la
+// cadena lo salta.
 import type { Row } from '../contracts';
 
 type Obj = Record<string, unknown>;
@@ -23,11 +29,8 @@ export function readPath(row: unknown, path: string): unknown {
 export interface BoundaryLike {
   id?: string;
   level?: string | number;
-  geoCode?: string;
-  nutsCode?: string;
-  lauCode?: string;
-  ineCode?: string;
-  abbreviation?: string;
+  /** Clave pública del mapa que da la API (ISO 3166-1/2, INE; la isla, NUTS 3). */
+  code?: string;
 }
 
 /** Un eslabón de la cadena: el nivel de Go y el código con el que se une a la geometría. */
@@ -40,15 +43,9 @@ function str(value: unknown): string {
   return typeof value === 'string' ? value.trim() : typeof value === 'number' ? String(value) : '';
 }
 
-/**
- * Código de la delimitación para unirla con la geometría: país = ISO alfa-2 (`geoCode`), niveles
- * NUTS = `nutsCode`, municipio = `lauCode` (o `ineCode`).
- */
+/** Clave con la que la delimitación se une a la geometría: `code` de la API, sin respaldo. */
 export function boundaryCode(boundary: BoundaryLike): string {
-  const level = str(boundary.level);
-  if (level === 'country') return str(boundary.geoCode) || str(boundary.abbreviation);
-  if (level === 'local') return str(boundary.lauCode) || str(boundary.ineCode);
-  return str(boundary.nutsCode) || str(boundary.lauCode) || str(boundary.ineCode) || str(boundary.geoCode);
+  return str(boundary.code);
 }
 
 /** ¿Se puede colocar en el mapa sin pedir más datos (tiene nivel y código)? */
