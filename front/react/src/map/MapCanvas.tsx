@@ -8,6 +8,7 @@ import { sourceAttribution } from './attribution';
 import { balancePadding, boundsPixels, featuresFromRendered, fitPadding, type BBox, type GeoFeature, type PixelBox } from './geo';
 import {
   clampToBox,
+  codeIsLabel,
   commonKind,
   fitLabel,
   pickLabels,
@@ -448,7 +449,7 @@ export function MapCanvas(props: MapCanvasProps) {
           const value = values.get(feature.code);
           const valueText = value !== undefined && value > 0 ? formatValue(value) : '';
           const name = nameOf(feature);
-          const texts = { name, shortName: feature.shortName, code: feature.code, value: valueText };
+          const texts = { name, shortName: feature.shortName, code: codeIsLabel(feature.level) ? feature.code : '', value: valueText };
           const sw = map.project([feature.bbox[0], feature.bbox[1]]);
           const ne = map.project([feature.bbox[2], feature.bbox[3]]);
           const box = {
@@ -476,7 +477,8 @@ export function MapCanvas(props: MapCanvasProps) {
         return { fits, visible: new Set(pickLabels(candidates, viewport)) };
       };
       // Un nivel, un criterio (M-6): la primera pasada mira qué variante cabe en cada delimitación; la segunda
-      // rotula todas con la más corta de las elegidas («nombre sólo si cabe entero en todas; si no, código en todas»).
+      // rotula todas con la más corta de las elegidas. Lo que no cabe no cuenta (se queda sin rótulo), y por
+      // debajo del mundo el código no es variante: el nivel nunca cae a claves como `28079`.
       const trial = pass();
       const kind = commonKind([...trial.visible].map((code) => trial.fits.get(code)!.fit));
       const { fits, visible } = pass(kind);

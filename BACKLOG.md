@@ -232,6 +232,10 @@ inglés («Building», «Warehouse»), y hoy el front lo apaña en sus datos sim
 - **Cómo se lleva:** como tarea mediana con la forma de trabajo de `docs/FORMA-DE-TRABAJO.md`. Es
   una decisión de modelo común a los tres proyectos: el plan llega a Javier con la decisión.
 - Javier lo pidió al backlog el 2026-11-27.
+- **El mapa lo necesita** (el `shortName` de B-26): por debajo del mundo el código no es rótulo
+  (rama `feat/front-react-mapas-pmtiles`), así que una delimitación en la que no cabe su nombre se
+  queda sin rótulo. A escala de España, la Comunidad de Madrid no lo tiene: no caben ni el nombre
+  ni `ES-MD`. «Madrid» como nombre corto cabría.
 
 ### 2g. Mapa de delimitaciones (B-2 y B-26): lo que queda
 

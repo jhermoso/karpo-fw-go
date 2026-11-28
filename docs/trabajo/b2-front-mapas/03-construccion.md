@@ -83,8 +83,9 @@ Todo como el plan, §4.1 a §4.8 (las desviaciones, abajo):
   cargadas. Es la limitación que el plan acepta. Tras la consulta 2 al asesor (`consultas.md`) no se cambia código:
   la viñeta de §2g dice ya el síntoma (encuadre y recuento parciales) y se pide B-29 (caja por clave en un fichero
   estático que genere `tools/geo/build.sh`, no en la API ni con B-19).
-- **Los rótulos del PMTiles real caen al código** (`28079`) en los municipios pequeños porque no hay `shortName`
-  (B-24), como estaba previsto.
+- **Rótulos con el PMTiles real (corregido en la tercera vuelta).** En la primera vuelta los rótulos caían al código
+  (`28079`, `ES-CL`) en todo el nivel en cuanto en una sola delimitación sólo cabía el código (M-6). No estaba
+  previsto: M-6 era un apaño mientras llegaba la geometría real. Ver «Tercera vuelta».
 
 ## Pendiente para el orquestador
 
@@ -105,3 +106,51 @@ Sin cambios de código, como recomienda el asesor (consulta 2 de `consultas.md`)
 - Comprobación: sólo documentación; ningún enlace relativo de los `.md` tocados apunta a un fichero que no existe. La
   batería del front y la de Go no se repiten (no cambia código desde la primera vuelta).
 - Commit nuevo encima del primero, sin reescribir; sin push.
+
+## Tercera vuelta (2026-11-28): hallazgos de los jueces de construcción y de UX
+
+**1. La atribución es de la fuente que se pinta (juez de construcción).** La condición
+`attribution?.source === state.sourceId` de `MapView.tsx` no tenía prueba. Prueba nueva en `MapView.test.tsx`
+(bloque «teselas reales»): un manifiesto que mezcla `karpo-pmtiles` en el mundo y un GeoJSON propio no esquemático
+debajo. El pie enseña la atribución en el mundo, desaparece al bajar a España y vuelve al regresar al mundo.
+Comprobado a mano que la prueba falla si la condición se cambia por `attribution !== null`.
+
+**2. El código deja de ser rótulo por debajo del mundo (juez de UX, M-6).** Con la geometría real, M-6 rotulaba
+niveles enteros con claves (`ES-CL`, `28`, `28079`) en cuanto una sola delimitación sólo admitía el código. Cambio
+técnico y reversible, sólo en `front/react/`:
+
+- `labels.ts`: `codeIsLabel(level)` (sólo `country`, el alfa-2 del mundo). Cabecera reescrita.
+- `MapCanvas.tsx`: fuera del mundo el código llega vacío a `fitLabel`, así que `labelVariants`, `fitLabel` y
+  `commonKind` sólo ven `full` y `short`. La delimitación sin sitio se queda sin rótulo y no entra en
+  `commonKind`: no arrastra al nivel. Se mantiene el invariante de un solo `data-kx-kind` por nivel.
+- Pruebas: en `labels.test.ts`, que `codeIsLabel` sólo admite `country`, que por debajo del mundo no se elige el
+  código (ni forzado con `only`) y que una delimitación sin sitio no cambia la variante común. En `MapView.test.tsx`,
+  la escala 40 del nivel de comunidades da `short` (antes `code`), la escala 34 deja Navarra sin rótulo y ninguna
+  comunidad con su clave, un nivel de teselas con Melilla diminuta sigue rotulado con nombres y en el mundo el
+  alfa-2 sigue siendo la última variante.
+- Documentación: `front/react/README.md` (apartado «Rótulos del mapa», y el recuento parcial con B-29 en
+  «Teselas reales y migas», como pedía el juez de construcción); B-24 y B-26 en `PETICIONES-BACKEND.md`;
+  `BACKLOG.md` §2f (una viñeta: el ejemplo de la Comunidad de Madrid); entrada 3 de `consultas.md`.
+
+**Comandos y resultados** (sobre el árbol de trabajo de esta vuelta):
+
+| Comando | Resultado |
+|---|---|
+| `npm run check` | En verde: 1688 pruebas y 5 saltadas, 176 de contrato; presupuesto 213,1 kB de 215 |
+| `npm run test:e2e` | 181 en verde y 3 saltadas (incluida la de un solo `data-kx-kind` en el mundo) |
+| `npm run capturas` | 41 capturas; las tres versionadas no cambian (sólo la fecha de `docs/capturas/README.md`) |
+| `npm run coverage` | `labels.ts` 97,16 %, `MapCanvas.tsx` 90,31 %, `MapView.tsx` 95,09 % de líneas |
+| `npx stryker run --mutate "src/map/labels.ts:59-61"` (StrykerJS 10.1.1) | 5 de 5 muertos, ninguno vivo ni sin cubrir |
+| Vuelta a mano: `npm run karpo:local -- --pmtiles C:/Git/Paranoia/geo-downloads/out/karpo.pmtiles` | Ciudad `28`: rótulos «Madrid» y «Aranjuez» (`full`), ningún código; migas «Mundo › España › Comunidad de Madrid › Madrid»; pie con la atribución del IGN. España: 10 comunidades con nombre, la Comunidad de Madrid sin rótulo. Mundo: 48 rótulos con el alfa-2 (`code`) |
+
+**No ejecutado:** la batería de Go (no se toca ningún `.go`) y la integración (no se toca persistencia ni el
+anfitrión). `labels.ts` no entra en `npm run mutacion` (el plan fija cuatro ficheros); se midió sólo lo nuevo, con
+`--mutate` por líneas. `MapCanvas.tsx` y `MapView.tsx` son componentes y no los mide StrykerJS.
+
+**Excepción de alcance ampliada:** además de la viñeta de §2g, una viñeta al final de `BACKLOG.md` §2f, que pidió
+el juez de UX. Va también en la PR.
+
+**Línea para la PR (Javier):** «Los rótulos del mapa ya no usan claves por debajo del mundo: con la geometría real,
+la regla de un solo criterio por nivel (M-6) llenaba comunidades, provincias y municipios de códigos (`ES-CL`,
+`28079`). Ahora una delimitación en la que no cabe el nombre se queda sin rótulo y la nombra la tabla. Es técnico y
+reversible; los nombres cortos (B-24) devolverán el rótulo a las pequeñas.»

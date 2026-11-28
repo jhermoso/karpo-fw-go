@@ -23,3 +23,15 @@
 - **Aplicado.** Segunda vuelta de `03-construccion.md`, 2026-11-28.
 
 (El arnés no había escrito este fichero en el worktree; lo escribe el constructor con lo que recoge el plan.)
+
+## 3. Rótulos con claves de registro en el PMTiles real (juez de UX)
+
+- **Consulta.** Con la geometría real, M-6 («un nivel, un criterio») rotula todo un nivel con el código en cuanto en
+  una sola delimitación sólo cabe el código: comunidades, provincias y municipios salen como `ES-CL`, `28` o
+  `28079`. M-6 nació como apaño mientras llegaba la geometría real (Q-8). ¿Se revisa en esta rama?
+- **Respuesta del asesor (resumen, recogida en el hallazgo del juez).** Sí, en esta rama, sólo en `front/react/` y
+  sin dependencias nuevas: el código sólo es variante de rótulo en el mundo (`level === 'country'`, alfa-2). En los
+  demás niveles sólo valen `full` y `short`; la delimitación en la que no cabe ninguna se queda sin rótulo (la
+  nombran la tabla, el `title` y el estado al pasar el ratón). Se mantiene un solo `data-kx-kind` por nivel. Es una
+  decisión técnica y reversible, no de producto: se explica a Javier en una línea de la PR.
+- **Aplicado.** Tercera vuelta de `03-construccion.md`, 2026-11-28.

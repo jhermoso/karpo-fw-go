@@ -622,6 +622,44 @@ describe('teselas reales (karpo-pmtiles): migas por la API y atribución', () =>
     expect(notice).toHaveAttribute('role', 'note');
   });
 
+  it('la atribución es de la fuente que se pinta: desaparece en un nivel con otra fuente y vuelve al regresar', async () => {
+    // Un manifiesto que mezcla fuentes por nivel: teselas del IGN en el mundo y un GeoJSON propio (no esquemático) debajo.
+    const { loadDemoManifest } = await import('../tree/test-utils');
+    const manifest = await loadDemoManifest();
+    manifest.map.sources['own-geojson'] = { type: 'geojson', url: '/geo/{level}.geojson' };
+    try {
+      FakeMap.defaultSourceFeatures = [spain];
+      const mixed = (config: EntityConfig): EntityConfig => ({
+        ...config,
+        views: config.views.map((view) =>
+          view.kind === 'map'
+            ? { ...view, skipSingle: false, levels: view.levels.map((level, index) => ({ ...level, source: index === 0 ? 'karpo-pmtiles' : 'own-geojson' })) }
+            : view,
+        ),
+      });
+      const view = await renderMapView({ configure: mixed });
+      const map = await ready(view);
+      withAttribution(map, '© IGN CC-BY 4.0 ign.es');
+      const notice = () => section(view).querySelector('[data-kx-part="notice"]');
+      await waitFor(() => expect(notice()).toHaveTextContent('Datos: © IGN CC-BY 4.0 ign.es'));
+
+      act(() => map.click('ES'));
+      await waitFor(() => expect(view.params().get('level')).toBe('country'));
+      // Cambiar de tipo de fuente crea otro lienzo (`ready` devuelve el último).
+      const country = await ready(view);
+      act(() => country.emit('idle'));
+      expect(notice()).toBeNull();
+
+      await view.user.click(screen.getByRole('button', { name: 'Mundo' }));
+      await waitFor(() => expect(view.params().get('level')).toBeNull());
+      const world = await ready(view);
+      withAttribution(world, '© IGN CC-BY 4.0 ign.es');
+      await waitFor(() => expect(notice()).toHaveTextContent('Datos: © IGN CC-BY 4.0 ign.es'));
+    } finally {
+      delete manifest.map.sources['own-geojson'];
+    }
+  });
+
   it('con una fuente esquemática el pie avisa de la demostración y no enseña la atribución', async () => {
     FakeMap.defaultSourceFeatures = [spain];
     const view = await renderMapView({ configure: withSource('demo-pmtiles') });
@@ -791,7 +829,7 @@ describe('rótulos medidos (M-3)', () => {
   });
 
   it('un nivel, un criterio: todos los rótulos visibles comparten `data-kx-kind` a cualquier escala (R3-4, M-6)', async () => {
-    for (const [scale, expected] of [[80, 'full'], [53, 'short'], [40, 'code']] as const) {
+    for (const [scale, expected] of [[80, 'full'], [53, 'short'], [40, 'short']] as const) {
       const map = await countryAt(scale);
       expect(kinds(map), `escala ${scale}`).toEqual([expected]);
       cleanup();
@@ -799,12 +837,46 @@ describe('rótulos medidos (M-3)', () => {
     }
   });
 
-  it('el código es la última variante y, sin sitio ni para eso, el rótulo se oculta', async () => {
+  it('por debajo del mundo el código no es rótulo: sin sitio para el nombre, la delimitación se queda sin rótulo', async () => {
     const map = await countryAt(34);
-    expect(labelOf(map, 'ES-NA')).toMatchObject({ hidden: false, kind: 'code', name: 'ES-NA', title: 'Comunidad Foral de Navarra' });
-    FakeMap.scale = 20;
+    expect(labelOf(map, 'ES-NA')).toMatchObject({ hidden: true, name: '' });
+    expect(map.container.querySelector('.kx-map-label[data-kx-code="ES-NA"]')).not.toHaveAttribute('data-kx-kind');
+    // Ninguna comunidad se rotula con su clave (`ES-CL`, `ES-MD`…): las que se ven llevan nombre.
+    expect(kinds(map)).not.toContain('code');
+    for (const label of map.visibleLabels()) expect(label.name).not.toMatch(/^ES-[A-Z]{2}$/);
+  });
+
+  it('con geometría real una delimitación diminuta se queda sin rótulo y no arrastra al nivel al código', async () => {
+    // Tamaños muy distintos en un mismo nivel, como en la geometría real: en Melilla sólo cabría «ES-ML».
+    const region = (code: string, name: string, [west, south, east, north]: number[]) => ({
+      properties: { code, name, level: '2', parentCode: 'ES', hasChildren: 'true' },
+      geometry: { type: 'Polygon', coordinates: [[[west, south], [east, south], [east, north], [west, north], [west, south]]] },
+    });
+    FakeMap.defaultSourceFeatures = [
+      region('ES-CL', 'Castilla y León', [-7, 40, -1, 43]),
+      region('ES-CM', 'Castilla-La Mancha', [-5.5, 38, -0.5, 40]),
+      region('ES-ML', 'Melilla', [-2.95, 35.2, -1.7, 35.8]),
+    ];
+    FakeMap.scale = 40;
+    const view = await renderMapView({ configure: withSource('demo-pmtiles'), search: '?view=map&level=country&code=ES' });
+    const map = await ready(view);
+    await waitFor(() => expect(map.container.querySelectorAll('.kx-map-label').length).toBe(3));
+    map.setCenter([-3.5, 39.5]);
     act(() => map.emit('moveend'));
-    expect(labelOf(map, 'ES-NA').hidden).toBe(true);
+    expect(labelOf(map, 'ES-ML')).toMatchObject({ hidden: true });
+    expect(labelOf(map, 'ES-CL')).toMatchObject({ hidden: false, kind: 'full', name: 'Castilla y\nLeón' });
+    expect(labelOf(map, 'ES-CM')).toMatchObject({ hidden: false, kind: 'full' });
+    expect(kinds(map)).toEqual(['full']);
+  });
+
+  it('en el mundo el código alfa-2 sigue siendo la última variante', async () => {
+    FakeMap.scale = 8;
+    const view = await renderMapView();
+    const map = await ready(view);
+    map.setCenter([-3.5, 40.5]);
+    act(() => map.emit('moveend'));
+    expect(labelOf(map, 'ES')).toMatchObject({ hidden: false, kind: 'code', name: 'ES' });
+    expect(kinds(map)).toEqual(['code']);
   });
 
   it('el rótulo va en el polo de inaccesibilidad: se mueve del punto del marcador sólo para no salirse de su caja', async () => {

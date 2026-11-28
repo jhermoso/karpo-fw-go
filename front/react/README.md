@@ -206,6 +206,13 @@ Los geodatos de la demo usan las mismas claves que la API y la tesela real. Cada
 `parentCode` (vacío en los países), `hasChildren` y, en los municipios, `lauCode`; en la demo, además,
 `shortName` (el rótulo corto, M-3).
 
+**Rótulos del mapa** (`src/map/labels.ts`). Se miden con la letra del tema y cada delimitación prueba su nombre
+completo y su nombre corto; el código sólo es rótulo en el mundo (el alfa-2: «ES», «FR»). Por debajo, las claves de
+la API (`ES-CL`, `28`, `28079`) no se usan como rótulo: si no cabe ningún nombre, la delimitación se queda sin
+rótulo y la nombran la tabla del nivel, el `title` y el estado al pasar el ratón. Todo el nivel comparte la misma
+variante (M-6), pero una delimitación sin sitio no cuenta: no arrastra al resto. Sin `shortName` (B-24), las
+pequeñas se quedan sin rótulo (la Comunidad de Madrid a escala de España, por ejemplo).
+
 **Despliegue real.** El `.pmtiles` lo genera `tools/geo/build.sh` en la raíz del repositorio (Natural Earth e IGN;
 [`docs/GEOGRAFIA.md`](../../docs/GEOGRAFIA.md)) y lo sirve Go, público, en `/geo/karpo.pmtiles` cuando se arranca con
 `KARPO_PMTILES=<fichero>`. En el manifiesto se declara así, y se usa como `source` de los niveles del mapa:
@@ -257,7 +264,10 @@ npm run i18n:demo      # demo/config/overlays/*.i18n.json y demo/config/i18n/{es
 - **Geometría de demostración.** Es esquemática y está rotulada como tal; el origen es configurable para el
   `.pmtiles` real que sirve Go (consultas Q-4 y Q-8, peticiones B-2 y B-26).
 - **Teselas reales y migas.** Con un `.pmtiles`, las migas que se abren desde la URL llevan el nombre (de la API)
-  pero no la caja, y no se saltan los niveles de una sola delimitación sin abrirlos (`BACKLOG.md` §2g).
+  pero no la caja, y no se saltan los niveles de una sola delimitación sin abrirlos (`BACKLOG.md` §2g). Al subir
+  desde esa URL (de `level=city&code=28` a «España»), el encuadre y el recuento del estado salen de las teselas
+  cargadas: el estado cuenta, por ejemplo, 16 comunidades de 19. Lo resolvería la caja por clave que pide B-29
+  ([`docs/PETICIONES-BACKEND.md`](docs/PETICIONES-BACKEND.md)).
 
 ## Presupuesto de bytes
 

@@ -3,6 +3,7 @@ import {
   canvasMeasure,
   clampToBox,
   clearMeasureCache,
+  codeIsLabel,
   commonKind,
   fitLabel,
   fontOf,
@@ -117,6 +118,38 @@ describe('criterio único por nivel (R3-4, M-6)', () => {
     expect(textOfKind(tiny, 'full')).toBe('La Rioja');
     expect(textOfKind(tiny, 'code')).toBe('ES-RI');
     expect(fitLabel(tiny, meter, { width: 200, height: 80 }, 'short')).toMatchObject({ kind: 'short', lines: ['La Rioja'] });
+  });
+});
+
+describe('el código sólo es rótulo en el mundo (M-6 con la geometría real)', () => {
+  it('sólo el nivel mundo (`country`) admite el código como variante', () => {
+    expect(codeIsLabel('country')).toBe(true);
+    for (const level of ['1', '2', '3', 'local', '']) expect(codeIsLabel(level), level).toBe(false);
+  });
+
+  /** Los textos que el lienzo da a `fitLabel`: fuera del mundo, sin código. */
+  const textsAt = (level: string, name: string, code: string) => ({ name, shortName: '', code: codeIsLabel(level) ? code : '', value: '' });
+
+  it('por debajo del mundo nunca se elige el código, ni en la primera pasada ni forzado', () => {
+    const madrid = textsAt('2', 'Comunidad de Madrid', 'ES-MD');
+    // 60 de ancho: «ES-MD» cabría (50 + 8), el nombre no.
+    expect(fitLabel(madrid, meter, { width: 60, height: 80 })).toBeNull();
+    expect(fitLabel(madrid, meter, { width: 60, height: 80 }, 'code')).toBeNull();
+    expect(fitLabel(textsAt('local', 'Madrid', '28079'), meter, { width: 60, height: 80 })).toBeNull();
+    expect(labelVariants(madrid).map((variant) => variant.kind)).toEqual(['full']);
+    // En el mundo, el alfa-2 sí.
+    expect(fitLabel(textsAt('country', 'Spain', 'ES'), meter, { width: 40, height: 80 })).toMatchObject({ kind: 'code', lines: ['ES'] });
+  });
+
+  it('una delimitación sin sitio no arrastra al nivel: no entra en la cuenta de la variante común', () => {
+    const fits = [
+      fitLabel(textsAt('2', 'Castilla y León', 'ES-CL'), meter, { width: 200, height: 80 }),
+      fitLabel(textsAt('2', 'Aragón', 'ES-AR'), meter, { width: 200, height: 80 }),
+      fitLabel(textsAt('2', 'Melilla', 'ES-ML'), meter, { width: 60, height: 80 }),
+    ];
+    expect(fits[2]).toBeNull();
+    const chosen = fits.filter((fit): fit is NonNullable<typeof fit> => fit !== null);
+    expect(commonKind(chosen)).toBe('full');
   });
 });
 

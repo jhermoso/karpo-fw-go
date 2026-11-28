@@ -4,7 +4,7 @@ Generadas por `npm run capturas` (`scripts/capturas.mjs`, PLAN §7). No se edita
 
 Sólo se versionan [`cuadricula-editable-claro.png`](cuadricula-editable-claro.png), [`mapa-pais-oscuro.png`](mapa-pais-oscuro.png), [`organigrama-diagrama-rtl.png`](organigrama-diagrama-rtl.png); las demás quedan fuera de git (`.gitignore`) y aparecen en esta carpeta al ejecutar `npm run capturas`.
 
-- **Fecha:** 2026-11-27
+- **Fecha:** 2026-11-28
 - **Navegador:** Microsoft Edge 158.0.4370.33 (playwright-core, `channel`; WebGL por software con `--enable-unsafe-swiftshader`)
 - **Ventana:** 1440×900 (390×844 con pantalla táctil en la variante `movil`), escala 1, movimiento reducido (`prefers-reduced-motion: reduce`), fuentes del sistema
 - **Árabe:** la variante `rtl` es árabe real (`lng=ar`); es una traducción de demostración **sin revisión nativa** (Q-5 sigue abierta) y los datos de la demo (nombres de puestos, delimitaciones) no se traducen
