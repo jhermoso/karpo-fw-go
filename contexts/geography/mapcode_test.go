@@ -148,3 +148,49 @@ func TestMapCodes_RoundTripThroughLocate(t *testing.T) {
 		t.Fatalf("sólo %d claves comprobadas", checked)
 	}
 }
+
+// B-23: cada antecesor de un municipio trae nivel y códigos, el más cercano primero, y la
+// ficha no hace consultas Find de más (los parentCode salen de la cadena ya cargada).
+func TestGetBoundary_AncestorsCarryLevelAndCodes(t *testing.T) {
+	ctx, mod, counter := mapFixture(t)
+	ports := mod.Ports
+	ports.Boundaries = counter
+	svc := gapp.NewService(ports)
+	page, err := svc.SearchBoundaries.Handle(ctx, gapp.SearchBoundaries{Country: "ES", Level: "local", Text: "Madrid", Size: 50})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := ""
+	for _, b := range page.Items {
+		if b.INE == "28079" {
+			id = b.ID
+		}
+	}
+	counter.finds = 0
+	d, err := svc.GetBoundary.Handle(ctx, gapp.GetBoundary{ID: id})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if counter.finds != 0 {
+		t.Errorf("GetBoundary hizo %d consultas Find; ninguna esperada", counter.finds)
+	}
+	a := d.Ancestors
+	if len(a) < 4 {
+		t.Fatalf("antecesores de Madrid: %+v", a)
+	}
+	want := []string{"3", "2", "1", "country"}
+	for i, lvl := range want {
+		if a[i].Level != lvl || a[i].GeoCode == "" && a[i].NUTS == "" {
+			t.Errorf("antecesor %d: nivel %q (esperaba %q), %+v", i, a[i].Level, lvl, a[i])
+		}
+	}
+	prov, ccaa, es := a[0], a[1], a[3]
+	if prov.NUTS != "ES300" || prov.INE != "28" || ccaa.NUTS != "ES30" || es.GeoCode != "ES" {
+		t.Errorf("códigos: provincia %+v, comunidad %+v, país %+v", prov, ccaa, es)
+	}
+	// La cadena de claves del mapa encaja: el parentCode de cada uno es el code del siguiente.
+	if d.Code == "" || d.ParentCode != prov.Code || prov.ParentCode != ccaa.Code || ccaa.ParentCode != es.Code || es.ParentCode != "" {
+		t.Errorf("claves: municipio %s→%s, provincia %s→%s, comunidad %s→%s, país %s→%q",
+			d.Code, d.ParentCode, prov.Code, prov.ParentCode, ccaa.Code, ccaa.ParentCode, es.Code, es.ParentCode)
+	}
+}
