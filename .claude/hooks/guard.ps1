@@ -255,9 +255,8 @@ try {
         # El dominio es puro: pkg/domain y pkg/domain/spec sólo biblioteca estándar y el propio
         # dominio; el resto de pkg/domain admite shopspring/decimal; el dominio de un contexto, la
         # biblioteca estándar, pkg/domain y su propio dominio.
-        if ($rel -match '^(pkg/domain|contexts/[^/]+/domain)(/.*)?/[^/]+\.go$' -and $rel -notmatch '_test\.go$') {
+        if ($rel -match '^(pkg/domain)(/.*)?/[^/]+\.go$' -and $rel -notmatch '_test\.go$') {
             $ok = @("$fwModule/pkg/domain")
-            if ($rel -match '^contexts/([^/]+)/') { $ok += "github.com/jhermoso/$ownRepo/contexts/$($Matches[1])/domain" }
             $decimalOk = $rel -match '^pkg/domain/' -and $rel -notmatch '^pkg/domain/(spec/)?[^/]+$'
             $foreign = @([regex]::Matches($text, '(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"([a-z0-9-]+\.[a-z.]+/[^"]+)"') | ForEach-Object { $_.Groups[1].Value } |
                 Where-Object { $imp = $_; -not ($ok | Where-Object { $imp -eq $_ -or $imp.StartsWith($_ + '/') }) -and -not ($decimalOk -and $imp -eq 'github.com/shopspring/decimal') })

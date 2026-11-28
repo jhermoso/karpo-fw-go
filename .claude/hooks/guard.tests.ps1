@@ -104,9 +104,6 @@ $cases = @(
     @{ n = 'copiar a Karpo C#'; c = (ShC 'cp README.md /c/Git/Paranoia/Karpo/README.md'); want = 'deny' }
     @{ n = 'compose con --project-name propio'; c = (ShC 'docker compose --project-name integration-s63 up -d'); want = 'allow' }
     @{ n = 'humo en PostgreSQL desechable'; c = (PsC 'docker run --rm -d --name humo -p 127.0.0.1:55532:5432 postgres:17'); want = 'allow' }
-    @{ n = 'reescribir el registro sin una fila'; c = (Wr "$R/docs/DECISIONES-COMUNES.md" "# Registro`n| D-1 | x |`n"); want = 'deny' }
-    @{ n = 'dominio de un contexto con dependencia'; c = (Wr "$R/contexts/orders/domain/x.go" "package domain`n`nimport `"github.com/google/uuid`"`n"); want = 'ask' }
-    @{ n = 'dominio de un contexto puro'; c = (Wr "$R/contexts/orders/domain/x.go" "package domain`n`nimport (`n`t`"time`"`n`tfw `"github.com/jhermoso/karpo-fw-go/pkg/domain`"`n)`n"); want = 'allow' }
     @{ n = 'decimal en la raíz del dominio'; c = (Wr "$R/pkg/domain/x.go" "package domain`n`nimport `"github.com/shopspring/decimal`"`n"); want = 'ask' }
     @{ n = 'worktree con la raíz del proyecto en otro sitio'; c = (Wr "$R/pkg/domain/x.go" "package domain`n`nimport `"github.com/google/uuid`"`n"); want = 'ask'; project = 'C:/Git/Paranoia/Karpo.Fw.Go' }
 )

@@ -7,6 +7,9 @@ Framework base en Go para la plataforma **Karpo**: traducción idiomática del f
 (`Paranoia.Karpo.Fw.*`) basada en **Domain-Driven Design**, **Clean Architecture**, **CQRS**,
 **inversión de dependencias** y **bajo consumo de recursos**.
 
+Este repositorio contiene **sólo el framework**. Las aplicaciones (un ERP, por ejemplo) lo importan
+como cualquier otra biblioteca: `go get github.com/jhermoso/karpo-fw-go@v0.1.0`.
+
 Puntos clave:
 - **Contratos DDD en el dominio**, con implementaciones genéricas por composición (Go no tiene
   clases abstractas): identidad tipada, agregados con concurrencia optimista y eventos,
@@ -21,7 +24,7 @@ Puntos clave:
 - **Batería de conformidad**: toda implementación del repositorio debe demostrar que cada
   especificación devuelve en la base de datos exactamente lo mismo que en memoria.
 
-📖 Diseño completo: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · Decisiones comunes con Karpo C# y Trench: [docs/DECISIONES-COMUNES.md](docs/DECISIONES-COMUNES.md) · Forma de trabajo: [docs/FORMA-DE-TRABAJO.md](docs/FORMA-DE-TRABAJO.md) · Inventario de patrones: [docs/INVENTARIO-PATRONES.md](docs/INVENTARIO-PATRONES.md) · Lenguaje ubicuo: [docs/LENGUAJE-UBICUO.md](docs/LENGUAJE-UBICUO.md) · Rasgos: [docs/RASGOS-TRANSVERSALES.md](docs/RASGOS-TRANSVERSALES.md) · Autorización: [docs/AUTORIZACION.md](docs/AUTORIZACION.md) · Aprobaciones: [docs/APROBACIONES.md](docs/APROBACIONES.md) · Seguridad: [docs/SEGURIDAD.md](docs/SEGURIDAD.md) · Integración: [docs/EVENTOS-INTEGRACION.md](docs/EVENTOS-INTEGRACION.md) · Esquema: [docs/ESQUEMA-MIGRACIONES.md](docs/ESQUEMA-MIGRACIONES.md) · Parties: [docs/PARTIES.md](docs/PARTIES.md) · Geografía: [docs/GEOGRAFIA.md](docs/GEOGRAFIA.md) · Instalaciones: [docs/INSTALACIONES.md](docs/INSTALACIONES.md) · RRHH: [docs/RRHH.md](docs/RRHH.md) · Nóminas: [docs/NOMINAS.md](docs/NOMINAS.md) · Fiscal: [docs/FISCAL.md](docs/FISCAL.md) · Facturación: [docs/FACTURACION.md](docs/FACTURACION.md) · Cobros: [docs/COBROS.md](docs/COBROS.md) · Tesorería: [docs/TESORERIA.md](docs/TESORERIA.md) · Contabilidad: [docs/CONTABILIDAD.md](docs/CONTABILIDAD.md) · Pagos: [docs/PAGOS.md](docs/PAGOS.md) · Compras: [docs/COMPRAS.md](docs/COMPRAS.md) · Productos: [docs/PRODUCTOS.md](docs/PRODUCTOS.md) · Inventario: [docs/INVENTARIO.md](docs/INVENTARIO.md) · Pedidos: [docs/PEDIDOS.md](docs/PEDIDOS.md) · Activos: [docs/ACTIVOS.md](docs/ACTIVOS.md) · Trabajos: [docs/TRABAJOS.md](docs/TRABAJOS.md) · Documentos: [docs/DOCUMENTOS.md](docs/DOCUMENTOS.md) · Envíos: [docs/ENVIOS.md](docs/ENVIOS.md) · Módulos: [docs/MODULOS.md](docs/MODULOS.md) · Historial: [docs/HISTORIAL.md](docs/HISTORIAL.md) · Cambio de divisas: [docs/CAMBIO.md](docs/CAMBIO.md) · Exportación: [docs/EXPORTACION.md](docs/EXPORTACION.md) · Sectorial financiero: [docs/CUENTAS-CLIENTES.md](docs/CUENTAS-CLIENTES.md) · Anfitrión: [docs/ANFITRION.md](docs/ANFITRION.md) · Publicadora de humo: [docs/PUBLICADORA-DE-HUMO.md](docs/PUBLICADORA-DE-HUMO.md)
+📖 Diseño completo: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · Inventario de patrones: [docs/INVENTARIO-PATRONES.md](docs/INVENTARIO-PATRONES.md) · Lenguaje ubicuo: [docs/LENGUAJE-UBICUO.md](docs/LENGUAJE-UBICUO.md) · Rasgos: [docs/RASGOS-TRANSVERSALES.md](docs/RASGOS-TRANSVERSALES.md) · Eventos de integración: [docs/EVENTOS-INTEGRACION.md](docs/EVENTOS-INTEGRACION.md) · Esquema y migraciones: [docs/ESQUEMA-MIGRACIONES.md](docs/ESQUEMA-MIGRACIONES.md) · Observabilidad: [docs/OBSERVABILIDAD.md](docs/OBSERVABILIDAD.md)
 
 ---
 
@@ -61,7 +64,7 @@ pkg/
 │   ├── outbox/           # Recorder (outbox transaccional) + Relay
 │   ├── hosting/          # Host (ciclo de vida de módulos por dependencias)
 │   ├── authorization/    # Resolver genérico sobre authz.Directory, Authenticators (varias formas de
-│   │                     # autenticarse) y directorio en memoria para pruebas; el real está en contexts/security
+│   │                     # autenticarse) y directorio en memoria para pruebas; el directorio real lo aporta la aplicación
 │   └── messaging/        # Eventos de integración: Recorder (traducción), Relay, Consumer (inbox)
 │
 ├── log/, cache/, time/   # contratos transversales (implementaciones en subpaquetes)
@@ -86,35 +89,6 @@ pkg/
     └── testkit/          # Arnés: reloj falso, bus, store y outbox en memoria
 
 examples/parties/         # Ejemplo del framework: contexto completo (dominio→HTTP) con cambio en caliente y telemetría
-e2e/                      # Pruebas de extremo a extremo sobre contextos reales (observabilidad sobre Geography)
-contexts/security/        # Contexto Security (usuarios, roles, catálogo de permisos, acceso por organización, sesiones, identidades externas; authz.Directory real): ver docs/SEGURIDAD.md
-contexts/parties/         # Contexto Parties real (port de ErpKernel.Parties): ver docs/PARTIES.md
-contexts/geography/       # Contexto Geografía y referencia (semilla de Karpo embebida): ver docs/GEOGRAFIA.md
-contexts/facilities/      # Contexto Instalaciones (ubicación propia, jerarquía, ámbito): ver docs/INSTALACIONES.md
-contexts/hr/              # Contexto RRHH (puestos, relaciones laborales, contratos, centros de trabajo): ver docs/RRHH.md
-contexts/payroll/         # Contexto Nóminas (nóminas con totales derivados, conceptos, perfil y reparto del neto, CCC): ver docs/NOMINAS.md
-contexts/fiscal/          # Contexto Fiscal (tipos por territorio, contribuyente, modelos 111 y 190 alimentados por Nóminas): ver docs/FISCAL.md
-contexts/billing/         # Contexto Facturación (facturas con desglose de Fiscal, series sin huecos, rectificativas, borradores desde los albaranes de Pedidos): ver docs/FACTURACION.md
-contexts/receivables/     # Contexto Cobros (condiciones y vencimientos, cartera por factura, cobros y compensaciones, riesgo): ver docs/COBROS.md
-contexts/treasury/        # Contexto Tesorería (cuentas, mandatos SEPA, remesas con pain.008, órdenes de transferencia con pain.001, cobros y devoluciones hacia Cobros, extractos Norma 43 y conciliación): ver docs/TESORERIA.md
-contexts/accounting/      # Contexto Contabilidad (plan por empresa, libro con perfil y cierre de periodos, asientos cuadrados y contraasientos, contabilización de facturas, cobros, adeudos y nóminas): ver docs/CONTABILIDAD.md
-contexts/payments/        # Contexto Pagos (obligaciones de facturas recibidas, nóminas e impuestos; pagos y sus aplicaciones; pagos de las transferencias de Tesorería): ver docs/PAGOS.md
-contexts/purchases/       # Contexto Compras (facturas recibidas con IVA soportado y retención, registro numerado, perfil de proveedor): ver docs/COMPRAS.md
-contexts/products/        # Contexto Productos (catálogo por empresa, códigos de barras, kits, categorías, unidades, tarifas y cotización): ver docs/PRODUCTOS.md
-contexts/inventory/       # Contexto Inventario (almacenes, existencias a coste medio, libro de movimientos, reservas, recuentos y traspasos; reserva y salida del stock de los pedidos): ver docs/INVENTARIO.md
-contexts/orders/          # Contexto Pedidos (pedidos de venta valorados, condiciones del cliente, control de crédito, reserva de stock por eventos, albaranes; presupuestos con validez que se convierten en pedido): ver docs/PEDIDOS.md
-contexts/assets/          # Contexto Activos (registro de inmovilizado, amortización lineal mensual, bajas y ventas; asientos por eventos en Contabilidad): ver docs/ACTIVOS.md
-contexts/work/            # Contexto Trabajos (proyectos, tareas y órdenes con estado por reglas, personas asignadas con tarifa, partes de horas con aprobación): ver docs/TRABAJOS.md
-contexts/documents/       # Contexto Documentos (registro de lo que emiten los demás contextos, alimentado por eventos; búsqueda única y rastro pedido → albarán → factura → rectificativa): ver docs/DOCUMENTOS.md
-contexts/shipments/       # Contexto Envíos (expedición de los albaranes: transportista, bultos, seguimiento, salida, entrega y devolución): ver docs/ENVIOS.md
-contexts/modules/         # Contexto Módulos (catálogo de módulos, capacidades y sectores; qué tiene activado cada empresa): ver docs/MODULOS.md
-contexts/audit/           # Contexto Historial (quién cambió qué y cuándo en cualquier agregado, leyendo el registro de auditoría de cada contexto; sin almacenamiento propio): ver docs/HISTORIAL.md
-contexts/exchange/        # Contexto Cambio de divisas (tipo de referencia, márgenes por segmento, cotización redondeada a billetes, reservas con caducidad y cuadro de mando; vertical FinancialDetail): ver docs/CAMBIO.md
-contexts/exports/         # Contexto Exportación de listados (trabajos persistentes que escriben un listado en CSV o XLSX con la vista de quien lo pidió; listados que ofrece el anfitrión, ficheros en un almacén compartido, caducidad): ver docs/EXPORTACION.md
-contexts/financial/       # Sectorial financiero, solo para empresas que son entidad financiera: productos que ofrece, acuerdos con sus clientes y las cuentas que les lleva (IBAN o identificador propio, titulares con su papel, usos, bloqueo, abandono y cierre): ver docs/CUENTAS-CLIENTES.md
-host/                     # Punto de composición: monta todos los contextos, los cablea, lleva sus mensajes, declara permisos, sirve las rutas y hace las tareas programadas: ver docs/ANFITRION.md
-cmd/karpo-postgres/       # El anfitrión como programa de producción, sobre PostgreSQL o Supabase (migrate | serve); módulo aparte
-cmd/karpo/                # El mismo programa sobre SQLite, para desarrollar
 integration/              # Módulo aparte: pruebas contra PostgreSQL, SQL Server, Oracle, MySQL
 ```
 
@@ -174,16 +148,18 @@ causa (`error`) y devuelve al cliente el `correlationId` con el que buscarla.
 Requisitos: **Go 1.27+**.
 
 ```powershell
-go test ./...                      # unitarias, arquitectura, conformidad en memoria y SQLite, e2e
+go test ./...                      # unitarias, arquitectura, conformidad en memoria y SQLite
 go test ./... -cover
 ./integration/run.ps1 -Slot 4 -Down   # (Docker) la suite en PostgreSQL, Supabase, SQL Server, Oracle y MySQL, en un slot propio (integration/CLAUDE.md)
 ```
 
 ---
 
-## 🗺️ Roadmap
+## 🧩 Aplicaciones que lo usan
 
-Consulta [BACKLOG.md](BACKLOG.md).
+El ERP de Karpo es un repositorio privado aparte que importa este framework por `go.mod`. El
+framework no conoce a ninguna aplicación: ninguna ruta de `pkg/` ni de `examples/` importa código
+ajeno, y `pkg/testing/archtest` lo vigila.
 
 ## 📄 Licencia
 
