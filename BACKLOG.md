@@ -268,8 +268,6 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
   - `host/serve`: 39,6 % en `origin/main`, 46,2 % en la rama.
   - `contexts/geography/infrastructure`: 60,5 % → 63,8 %.
   - `cmd/geokeys`: 66,7 %; `run` al 83,3 %, lo que falta es `main` (capa fina sobre `MapKeys`).
-- **`GetBoundary` repite la subida de `parentCode`:** `mapParents` hace hasta 3 consultas aunque
-  ya se han cargado los `Ancestors`. Se pueden reutilizar; hoy es una ficha, sin coste apreciable.
 
 ### 3. PoC Frontend: Evaluación de Stack Ligero (Svelte 5 / SolidJS)
 - Prototipar la interfaz de listado y ficha de `Parties`.
