@@ -185,9 +185,12 @@ toman los roles y quedan en la memoria de trabajo.
     repite con un coeficiente mayor y `--workers 1`. Si sigue sin acabar, no impide aprobar, pero
     se enumera. Si gremlins no arranca, la mutación figura como «no ejecutada», nunca como
     aprobada.
-  - **Front:** StrykerJS (Apache-2.0). Todavía no está instalado. Entra como dependencia de
-    desarrollo de `front/react` en la primera tarea de front que mida la mutación. Hasta
-    entonces, la mutación del front figura como «no ejecutada», que no es lo mismo que aprobada.
+  - **Front:** StrykerJS 10.1.1 (Apache-2.0), dependencia de desarrollo de `front/react`. Se ejecuta
+    dentro de `front/react`: `npm run mutacion` mide la lógica pura del mapa (`stryker.config.mjs`); una
+    tarea que mida otros ficheros añade su propia configuración (`npx stryker run <fichero>`, como
+    `stryker.front-humo.config.mjs`). Con `inPlace: true` Stryker reescribe `src/` mientras corre: no se
+    lanza en una carpeta con Vite en marcha ni a la vez que `npm run check`. Si no arranca, la mutación
+    figura como «no ejecutada», nunca como aprobada.
 - Una devolución a un rol anterior por tarea; la segunda la decide Javier.
 - El juez lee la entrega sin la valoración que hace el autor de su propio trabajo. Así se cumple
   la revisión independiente de D-139.
