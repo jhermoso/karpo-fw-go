@@ -160,3 +160,117 @@ ninguna viñeta anterior. El orquestador puede mover o retirar la de §2f.»
 la regla de un solo criterio por nivel (M-6) llenaba comunidades, provincias y municipios de códigos (`ES-CL`,
 `28079`). Ahora una delimitación en la que no cabe el nombre se queda sin rótulo y la nombra la tabla. Es técnico y
 reversible; los nombres cortos (B-24) devolverán el rótulo a las pequeñas.»
+
+## Entrega del constructor: b2-front-mapas (cuarta vuelta: hallazgos de los jueces y respuesta del asesor)
+
+**Resultado.** Todos los hallazgos de los jueces están resueltos y se cumplen las cuatro condiciones del asesor. La rama `feat/front-react-mapas-pmtiles` tiene cuatro commits sobre `origin/main` (`0ab9cf2`):
+
+| Commit | Qué trae |
+|---|---|
+| `0e68891` | El plan completo, de T0 a T5 |
+| `38d6e65` | B-29 y el síntoma anotado en BACKLOG §2g |
+| `3c8d114` | Los hallazgos del juez de construcción y del juez de UX |
+| `87135d5` | La consulta 4 al asesor y la línea de alcance para la PR. Sólo documentación |
+
+No hay push ni PR, y el árbol de trabajo queda limpio.
+
+### Hallazgos resueltos (commit `3c8d114`)
+
+**Juez de construcción: la atribución depende de la fuente.**
+- Hay una prueba nueva en el bloque «teselas reales (karpo-pmtiles)» de `front/react/src/map/MapView.test.tsx`.
+- Comprueba que el pie «Datos: …» desaparece al pasar a un nivel con otra fuente no esquemática y que vuelve al regresar al nivel de teselas.
+- Si la condición `attribution?.source === state.sourceId` se cambia por `true`, la prueba falla.
+
+**Juez de construcción: README.**
+- El apartado «Teselas reales y migas» de `front/react/README.md` dice ahora que el recuento del estado sale parcial (16 comunidades de 19) y remite a B-29.
+
+**Juez de UX: rótulos M-6** (técnico y reversible; sólo `front/react/`; sin dependencias nuevas).
+- `labels.ts` tiene una función nueva, `codeIsLabel(level)`: el código sólo sirve de rótulo en el mundo (`country`, el alfa-2).
+- En `MapCanvas.tsx`, por debajo del mundo `labelVariants`, `fitLabel` y `commonKind` sólo admiten `full` y `short`.
+- Una delimitación en la que no cabe ninguna de las dos se queda sin rótulo, y no cambia el rótulo de las demás del nivel.
+- Se mantiene la regla de un solo `data-kx-kind` por nivel.
+- Pruebas nuevas:
+  - en `labels.test.ts`: por debajo del mundo nunca se elige el código (tampoco forzado con `only`), y una delimitación sin sitio no cambia la variante común;
+  - en `MapView.test.tsx`: escala 40 de comunidades da `short`; escala 34 deja Navarra sin rótulo y ninguna comunidad con su clave; un nivel de teselas con Melilla diminuta sigue rotulado con nombres; en el mundo el alfa-2 sigue siendo la última variante.
+- Documentación:
+  - la cabecera de `labels.ts` y el apartado de rótulos del README;
+  - B-24 y B-26 en `PETICIONES-BACKEND.md`;
+  - la entrada 3 de `consultas.md`;
+  - la tercera vuelta de `03-construccion.md`, que corrige la frase «caen al código… como estaba previsto»;
+  - una viñeta nueva al final de `BACKLOG.md` §2f con el ejemplo de la Comunidad de Madrid.
+
+### Condiciones del asesor (commit `87135d5`)
+
+1. **La línea de alcance para la PR nombra las dos viñetas.** Está en `03-construccion.md`, en la vuelta de M-6:
+   - la de §2g la exige FORMA-DE-TRABAJO §5;
+   - la de §2f la pidió el juez de UX, y el orquestador puede moverla o retirarla.
+2. **`02-plan.md` no se ha reescrito.** `git diff 38d6e65 HEAD -- docs/trabajo/b2-front-mapas/02-plan.md` sale vacío.
+3. **`consultas.md` lleva la entrada 3 y una entrada 4 nueva.**
+   - La entrada 3 recoge la petición del juez de UX.
+   - La entrada 4 es esta consulta al asesor, con su respuesta y las condiciones.
+4. **`BACKLOG.md` no cambia nada más.**
+   - `git diff origin/main -- BACKLOG.md` sólo añade líneas: no borra ni cambia ninguna.
+   - Las líneas nuevas son las dos viñetas, al final de §2f y al final de §2g.
+
+### Comandos y resultados
+
+Se ejecutaron en la vuelta de `3c8d114`, sobre su árbol de trabajo.
+
+| Comando | Resultado |
+|---|---|
+| `npm run check` | En verde: 1688 pruebas y 5 saltadas, 176 de contrato. Presupuesto de tamaño: 213,1 kB de 215 |
+| `npm run test:e2e` | 181 pruebas en verde y 3 saltadas |
+| `npm run capturas` | Las tres capturas versionadas no cambian |
+| `npm run coverage` | Líneas cubiertas: `labels.ts` 97,16 %, `MapCanvas.tsx` 90,31 %, `MapView.tsx` 95,09 % |
+| `npx stryker run --mutate "src/map/labels.ts:59-61"` (StrykerJS 10.1.1) | Mata los 5 mutantes: ninguno vivo ni sin cubrir |
+| Vuelta a mano con `karpo:local --pmtiles` y el fichero real, en el nivel de ciudad `28` | «Madrid» y «Aranjuez» con nombre y ningún código. Migas «Mundo › España › Comunidad de Madrid › Madrid» y la atribución del IGN al pie |
+| Vuelta a mano: España | 10 comunidades con nombre; la Comunidad de Madrid, sin rótulo |
+| Vuelta a mano: Mundo | Los rótulos llevan el alfa-2 |
+
+En esta vuelta (`87135d5`) sólo se comprobó que el diff de `BACKLOG.md` no quita ni cambia líneas y que `02-plan.md` no cambia.
+
+### Qué no se ha ejecutado
+
+- Tras `87135d5` no se repitieron ni la batería del front ni la de Go, porque ese commit sólo cambia documentación de la tarea.
+- La batería de Go no se repitió desde `0e68891`: no se toca ningún `.go`.
+- La integración no se ejecutó: no se tocan persistencia, esquema ni el anfitrión.
+- StrykerJS no mide `labels.ts` en `npm run mutacion`, porque el plan fija cuatro ficheros. Lo nuevo de `labels.ts` se midió aparte, con `--mutate` por líneas.
+- StrykerJS tampoco mide `MapCanvas.tsx` ni `MapView.tsx`, porque son componentes.
+
+### Desviaciones
+
+- Las de la primera vuelta siguen en `03-construccion.md`.
+- **Alcance ampliado:** se añadió la viñeta de `BACKLOG.md` §2f. El asesor la dio por buena y se declara en la PR.
+
+### Pendiente para el orquestador
+
+- Al abrir la PR, incluir:
+  - la línea de alcance que nombra las dos viñetas;
+  - la línea para Javier sobre M-6 (las dos están en `03-construccion.md`);
+  - el aviso de que `boundaryCode` cambia de semántica.
+- Añadir a FORMA-DE-TRABAJO §8 el comando de mutación del front: `cd front/react && npm run mutacion`.
+- Decidir si se retira la viñeta antigua de §2g sobre las migas por URL.
+
+### Ficheros
+
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/src/map/labels.ts
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/src/map/MapCanvas.tsx
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/src/map/MapView.test.tsx
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/src/map/labels.test.ts
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/README.md
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react/docs/PETICIONES-BACKEND.md
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/BACKLOG.md
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/docs/trabajo/b2-front-mapas/03-construccion.md
+- C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/docs/trabajo/b2-front-mapas/consultas.md
+
+**Comando para Javier:**
+
+```
+cd C:/Git/Paranoia/Karpo.Fw.Go/.claude/worktrees/brave-elion-03b5d4/front/react && npm run karpo:local -- --pmtiles C:/Git/Paranoia/geo-downloads/out/karpo.pmtiles
+```
+
+Después, abrir `http://localhost:5173/facility?view=map&level=city&code=28`. Debería verse:
+
+- los municipios reales de Madrid, con su nombre donde cabe, sin rótulo donde no cabe y nunca con el código `28079`;
+- las migas «Mundo › España › Comunidad de Madrid › Madrid»;
+- al pie, «Datos: Natural Earth (dominio público); Obra derivada de BDDAE 2026-11 CC-BY 4.0 ign.es».
