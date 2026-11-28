@@ -298,6 +298,12 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
   - Dos limitaciones con teselas que quedan: las migas que se abren desde la URL llevan nombre (de la API) pero no
     caja, y no saltan los niveles de una sola delimitación sin abrirlos (`loadFeaturesOf` sigue sin leer la
     geometría de un nivel de teselas); y la atribución sólo se lee de las fuentes `pmtiles` (no hay GeoJSON real).
+    Lo que ve el usuario por la falta de caja: al subir desde una URL abierta con teselas (p. ej. de
+    `level=city&code=28` a «España»), el encuadre y el recuento del estado («16 comunidades» de 19) salen de las
+    teselas cargadas con la cámara donde estaba; el recuento parcial es un dato incorrecto en pantalla, no sólo un
+    encuadre feo. Se pide como B-29 en `front/react/docs/PETICIONES-BACKEND.md` (un `/geo/karpo.bbox.json` que
+    genere `tools/geo/build.sh`, no la API); con la caja, el front tendría que encuadrar a ella antes de leer las
+    entidades.
   - La viñeta «Las migas del front desde la URL con el `.pmtiles` real» de esta sección queda resuelta en esa
     rama; el orquestador decide si la retira.
 

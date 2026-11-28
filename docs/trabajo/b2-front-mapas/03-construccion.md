@@ -80,8 +80,9 @@ Todo como el plan, §4.1 a §4.8 (las desviaciones, abajo):
 
 - **Subir desde una URL con teselas encuadra mal.** Tras entrar por `level=city&code=28` y pulsar «España», el mapa
   no encuadra España entera (la miga no tiene caja) y el estado cuenta 16 comunidades, las que pintan las teselas
-  cargadas. Es la limitación que el plan acepta y que anota la viñeta de §2g; la arreglaría leer la caja del nivel
-  sin abrirlo (o un `bbox` en la API, cerca de B-19).
+  cargadas. Es la limitación que el plan acepta. Tras la consulta 2 al asesor (`consultas.md`) no se cambia código:
+  la viñeta de §2g dice ya el síntoma (encuadre y recuento parciales) y se pide B-29 (caja por clave en un fichero
+  estático que genere `tools/geo/build.sh`, no en la API ni con B-19).
 - **Los rótulos del PMTiles real caen al código** (`28079`) en los municipios pequeños porque no hay `shortName`
   (B-24), como estaba previsto.
 
@@ -91,3 +92,16 @@ Todo como el plan, §4.1 a §4.8 (las desviaciones, abajo):
 - Decidir si se retira la viñeta «Las migas del front desde la URL con el `.pmtiles` real» de `BACKLOG.md` §2g.
 - Aviso en la PR: `boundaryCode` (exportado en `src/map/index.ts`) cambia de semántica; el paquete es privado y
   Theros no lo consume.
+
+## Segunda vuelta (2026-11-28): respuesta del asesor sobre la caja al subir desde una URL con teselas
+
+Sin cambios de código, como recomienda el asesor (consulta 2 de `consultas.md`):
+
+- **`BACKLOG.md` §2g**, misma viñeta de la excepción de alcance: se añade el síntoma que ve el usuario (al subir desde
+  una URL con teselas, encuadre y recuento del estado parciales, «16 comunidades» de 19) y la referencia a B-29.
+- **`front/react/docs/PETICIONES-BACKEND.md`**: fila nueva **B-29** (P2, origen B-2), «Caja (bbox) por clave del
+  mapa»: un `/geo/karpo.bbox.json` generado por `tools/geo/build.sh` junto al `.pmtiles`, sólo para lo que se puede
+  abrir, con convenio para el antimeridiano; y el cambio de precedencia que necesitaría el front.
+- Comprobación: sólo documentación; ningún enlace relativo de los `.md` tocados apunta a un fichero que no existe. La
+  batería del front y la de Go no se repiten (no cambia código desde la primera vuelta).
+- Commit nuevo encima del primero, sin reescribir; sin push.
