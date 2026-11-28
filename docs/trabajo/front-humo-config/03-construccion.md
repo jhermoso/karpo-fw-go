@@ -43,6 +43,7 @@ Cada una se ejecutó sobre el código sin cambiar (los ficheros de producción d
 | ídem: si el GET falla, `row.id` | salía el UUID del party, no el id del registro |
 | `GridRowLabel.test.tsx`: con caché, el nombre del party; sin caché, nunca el UUID | el nombre accesible llevaba el UUID |
 | ídem (vuelta 2): sin caché ni interacción, la casilla y el menú de acciones toman el nombre del party cuando el GET se resuelve después del primer pintado | `Expected: "Plásticos Cantábrica S.A."`, `Received: "Seleccionar la fila "` (con el `GridRow.tsx` de la vuelta 1) |
+| ídem (vuelta 3): sin lookup en el `displayField`, la casilla y el menú caen en `row.name` y en `row.id` | No había código antiguo que fallara (el `??` ya existía); se probó contra el mutante `&&`: `Received: "Seleccionar la fila "` |
 | `demo-humo.test.ts`: retención decimal `0.00`, 0..50; formato «15,00» | `text` sin formato ni límites |
 | ídem: Puestos `status` badge con los 6 ids de Go; detalle, filtro y árbol; claves en es, en y ar | no existía la columna `status` ni las claves |
 | `demo-handlers.test.mjs`: retención `60`, `15.555` y `-1` rechazadas en PUT y POST | `60` y `15.555` se aceptaban |
@@ -130,14 +131,34 @@ recomendó arreglarlo en esta rama. `GridRow` llama a `useRecordLabel(row, env.c
 - en las entidades sin lookup en el `displayField`, `useRecordLabel` usa `NO_LOOKUP` y el efecto no hace nada;
 - `labelForRowId` (`GridView.tsx`) no cambia: lee la caché en el momento del evento.
 
-Son dos líneas en un `.tsx`, una llamada sin ramas a funciones ya mutadas, así que no entran en el `mutate` de
-StrykerJS (mismo criterio que los demás sitios de llamada); las cubre `GridRowLabel.test.tsx`.
+La línea nueva de `GridRow.tsx` (`:85`, `useRecordLabel(row, env.config).label ?? env.rowLabel(row)`) **sí tiene
+una rama**: el `??`. La frase de la vuelta 2 que decía «una llamada sin ramas» era falsa; se corrige en la vuelta 3.
 
 Comprobado en la vuelta 2: `npm run check` en verde (presupuesto 213,1 kB, margen 1,9 kB, sin cambio);
 `npx vitest run -c vitest.e2e.config.ts e2e/proveedores.e2e.ts`, 4 de 4; y en vivo contra Go, la casilla y el
 menú de acciones de las filas de Proveedores se llaman «Seleccionar la fila Plásticos Cantábrica S.A.» y
 «Acciones de la fila Plásticos Cantábrica S.A.» sin tocar la fila. No se repitió la batería e2e completa ni
 StrykerJS (su `mutate` no incluye `GridRow.tsx`).
+
+## Vuelta 3: el `??` de `GridRow.tsx:85` (hallazgo del juez)
+
+El mutante `LogicalOperator` de StrykerJS (`??` → `&&`) devolvería `env.rowLabel(row)` cuando hay etiqueta (la
+misma cadena) y `undefined` cuando no la hay, en lugar de la reserva `row.name`/`row.id`. Los tres casos de
+`GridRowLabel.test.tsx` usaban una entidad con lookup en el `displayField`, donde la reserva no se distingue, así
+que el mutante habría sobrevivido.
+
+- **Casos nuevos** en `src/grid/GridRowLabel.test.tsx` («sin lookup en el `displayField`», con Productos y un API de
+  prueba cuya lista pone a `null` los campos dados):
+  - `displayField` = `sku` nulo: la casilla (`select.row`) y el menú (`actions.open`) caen en `row.name`;
+  - `displayField` = `name` nulo: caen en `row.id`.
+- **Mutación, medida a mano** (no con StrykerJS: su `inPlace: true` en esta carpeta chocaría con el Vite vivo). Se
+  cambió la línea 85 a `&&`, se ejecutó `npx vitest run src/grid/GridRowLabel.test.tsx` y se restauró el fichero:
+  los dos casos nuevos fallan (`Expected: "Correa M10"`, `Received: "Seleccionar la fila "`; y `Expected: "<id>"`,
+  `Received: "Seleccionar la fila "`), y los tres anteriores pasan. Con `??`, 5 de 5. **Mutante muerto.** Es el
+  único mutante que StrykerJS genera en esa línea (no muta identificadores ni llamadas).
+- **Estado de puesto como UUID, en vivo** (no bloqueaba): contra el Go local (SQLite desechable), un
+  `POST /api/hr/positions` con `status` = `20000000-0000-0000-0001-000000000006` responde 201, y el `GET` devuelve
+  ese `status` con `statusName` = `Budgeted`. Es lo que envía `scripts/seed-karpo.mjs`.
 
 ## Desviaciones del plan
 
@@ -172,3 +193,10 @@ avisar a «Orquestador Theros»).
 - La cuadrícula de Proveedores pide la etiqueta de cada party con un `GET /api/parties/{id}` por fila (visto en
   vivo: 25 peticiones). Es comportamiento anterior; lo resolvería B-7.
 - Mutantes vivos en código anterior: ninguno medido (el alcance de StrykerJS es sólo el código nuevo).
+- Pruebas de componentes que fallaron una vez bajo carga en `npm run check` (vistas por el juez, ajenas a la
+  rama; pasan en solitario y en la ejecución con cobertura): `src/i18n/bundles.test.tsx:194` («cambiar de idioma
+  carga el nuevo antes de repintar…»: esperaba «Ayuda», recibió «Help») y `src/shell/shell.test.tsx` («el selector
+  de modo ofrece claro, oscuro y sistema con modern-flat»: «el tema aún no está enlazado»).
+- `npm run check` no puede ejecutarse dos veces a la vez en la misma carpeta.
+- `docs/FORMA-DE-TRABAJO.md` §8: StrykerJS ya está instalado; con `inPlace: true` no se ejecuta en una carpeta con
+  Vite en marcha (usar un worktree aparte).

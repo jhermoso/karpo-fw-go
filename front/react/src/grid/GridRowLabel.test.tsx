@@ -83,3 +83,35 @@ describe('GridView · nombre accesible de la fila con displayField lookup', () =
     });
   });
 });
+
+describe('GridView · nombre accesible de la fila sin lookup en el displayField', () => {
+  /** API de prueba cuya lista quita (pone a null) los campos dados de cada fila. */
+  function apiWithout(...fields: string[]) {
+    const base = createTestApi();
+    const list = vi.fn(async (...args: Parameters<typeof base.list>) => {
+      const page = await base.list(...args);
+      return { ...page, items: page.items.map((item) => ({ ...item, ...Object.fromEntries(fields.map((f) => [f, null])) })) };
+    });
+    return { ...base, list };
+  }
+
+  it('con el displayField nulo, la casilla y el menú caen en row.name', async () => {
+    const config = { ...realConfig('product'), displayField: 'sku' };
+    const h = renderGrid({ config, api: apiWithout('sku') });
+    await h.ready();
+    const row = h.rows()[0]!;
+    const name = String((mock.data.products as Row[]).find((p) => p.id === row.dataset.kxRow)!.name);
+    expect(name).not.toBe('');
+    expect(selectLabels([row])[0]).toContain(name);
+    expect(actionsLabel(row)).toContain(name);
+  });
+
+  it('con el displayField y el nombre nulos, la casilla y el menú caen en row.id', async () => {
+    const h = renderGrid({ config: realConfig('product'), api: apiWithout('name') });
+    await h.ready();
+    const row = h.rows()[0]!;
+    const id = row.dataset.kxRow!;
+    expect(selectLabels([row])[0]).toContain(id);
+    expect(actionsLabel(row)).toContain(id);
+  });
+});
