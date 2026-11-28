@@ -27,27 +27,12 @@ function Finish {
     exit 0
 }
 
-# Nombres que no se escriben en este repositorio público (CLAUDE.md, «Nombres»). Se guardan como
-# SHA-256 de la palabra en minúsculas para no escribirlos aquí tampoco.
-$bannedHashes = @(
-    '64622964bfa12a04e4bac3ba500416683abd55d61fccb3041cff26fe5bd0e062'
-    'a00f708b02a29dc0ab88da2c290864949fc92f7eb357e8cec9ca5cf5caaa50ad'
-) + @(([string]$env:KARPO_GUARD_EXTRA_HASHES) -split '[,\s]+' | Where-Object { $_ })  # para las pruebas
-function Test-BannedName([string]$text) {
-    if (-not $text) { return $false }
-    $words = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($m in [regex]::Matches($text, '\p{L}+')) {
-        [void]$words.Add($m.Value.ToLowerInvariant())
-        # También cada trozo de una palabra en camelCase o PascalCase.
-        foreach ($p in [regex]::Matches($m.Value, '\p{Lu}+(?!\p{Ll})|\p{Lu}?\p{Ll}+')) { [void]$words.Add($p.Value.ToLowerInvariant()) }
-    }
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    foreach ($w in $words) {
-        $h = -join ($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($w)) | ForEach-Object { $_.ToString('x2') })
-        if ($bannedHashes -contains $h) { return $true }
-    }
-    return $false
-}
+# El repositorio propio y el módulo del framework. Al separar framework y ERP, cada copia de esta
+# guarda cambia sólo $ownRepo; $fwModule es siempre el del framework.
+$ownRepo = 'karpo-fw-go'
+$fwModule = 'github.com/jhermoso/karpo-fw-go'
+
+. (Join-Path $PSScriptRoot 'banned-names.ps1')
 
 # Secretos que nunca deben quedar en un fichero.
 $secretPattern = '-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}|\bsk-ant-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b'
@@ -80,7 +65,7 @@ function Get-RepoRoot([string]$path) {
 }
 
 # Otro repositorio de C:\Git que no es éste (ni su clon limpio): sólo se lee.
-$siblingRoot = '(?:C:|/c)[\\/]+Git[\\/]+(?!Paranoia[\\/]+(?:Karpo\.Fw\.Go|karpo-fw-go)(?:[\\/"''\s]|$))'
+$siblingRoot = '(?:C:|/c)[\\/]+Git[\\/]+(?!Paranoia[\\/]+(?:Karpo\.Fw\.Go|' + [regex]::Escape($ownRepo) + ')(?:[\\/"''\s]|$))'
 $siblingPath = '(?i)' + $siblingRoot + '[^\\/\s"'';|]+'
 
 try {
@@ -247,7 +232,7 @@ try {
         # El repositorio del fichero: el de la sesión o uno de sus worktrees.
         $root = Get-RepoRoot $abs
         $origin = if ($root) { [string](Invoke-Git $root @('remote', 'get-url', 'origin')) } else { '' }
-        $inside = $root -and $origin -match 'jhermoso/karpo-fw-go(\.git)?$'
+        $inside = $root -and $origin -match ('jhermoso/' + [regex]::Escape($ownRepo) + '(\.git)?$')
         if (-not $inside) {
             # Fuera del repositorio sólo lo de Claude: temporales, memoria, planes y notas entre sesiones.
             $allowed = @($env:TEMP, $env:TMP, (Join-Path $HOME '.claude'), (Join-Path $env:LOCALAPPDATA 'Claude-Data')) | Where-Object { $_ } | ForEach-Object { ($_ -replace '\\', '/').TrimEnd('/') + '/' }
@@ -271,8 +256,8 @@ try {
         # dominio; el resto de pkg/domain admite shopspring/decimal; el dominio de un contexto, la
         # biblioteca estándar, pkg/domain y su propio dominio.
         if ($rel -match '^(pkg/domain|contexts/[^/]+/domain)(/.*)?/[^/]+\.go$' -and $rel -notmatch '_test\.go$') {
-            $ok = @('github.com/jhermoso/karpo-fw-go/pkg/domain')
-            if ($rel -match '^contexts/([^/]+)/') { $ok += "github.com/jhermoso/karpo-fw-go/contexts/$($Matches[1])/domain" }
+            $ok = @("$fwModule/pkg/domain")
+            if ($rel -match '^contexts/([^/]+)/') { $ok += "github.com/jhermoso/$ownRepo/contexts/$($Matches[1])/domain" }
             $decimalOk = $rel -match '^pkg/domain/' -and $rel -notmatch '^pkg/domain/(spec/)?[^/]+$'
             $foreign = @([regex]::Matches($text, '(?m)^\s*(?:import\s+)?(?:[\w.]+\s+)?"([a-z0-9-]+\.[a-z.]+/[^"]+)"') | ForEach-Object { $_.Groups[1].Value } |
                 Where-Object { $imp = $_; -not ($ok | Where-Object { $imp -eq $_ -or $imp.StartsWith($_ + '/') }) -and -not ($decimalOk -and $imp -eq 'github.com/shopspring/decimal') })
