@@ -148,7 +148,13 @@ anfitrión). `labels.ts` no entra en `npm run mutacion` (el plan fija cuatro fic
 `--mutate` por líneas. `MapCanvas.tsx` y `MapView.tsx` son componentes y no los mide StrykerJS.
 
 **Excepción de alcance ampliada:** además de la viñeta de §2g, una viñeta al final de `BACKLOG.md` §2f, que pidió
-el juez de UX. Va también en la PR.
+el juez de UX. El asesor la da por buena (consulta 4 de `consultas.md`). Ninguna otra línea de `BACKLOG.md` cambia;
+si otro juez pidiera una tercera, se consulta de nuevo.
+
+**Línea de alcance para la PR:** «Fuera de `front/react/` y `docs/trabajo/b2-front-mapas/` sólo cambian dos viñetas
+nuevas de `BACKLOG.md`, al final de §2g (supervivientes de mutación, cobertura y limitaciones con teselas, exigida
+por FORMA-DE-TRABAJO §5) y al final de §2f (el mapa necesita `shortName`; la pidió el juez de UX). No se toca
+ninguna viñeta anterior. El orquestador puede mover o retirar la de §2f.»
 
 **Línea para la PR (Javier):** «Los rótulos del mapa ya no usan claves por debajo del mundo: con la geometría real,
 la regla de un solo criterio por nivel (M-6) llenaba comunidades, provincias y municipios de códigos (`ES-CL`,

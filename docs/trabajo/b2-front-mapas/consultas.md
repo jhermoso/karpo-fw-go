@@ -35,3 +35,16 @@
   nombran la tabla, el `title` y el estado al pasar el ratón). Se mantiene un solo `data-kx-kind` por nivel. Es una
   decisión técnica y reversible, no de producto: se explica a Javier en una línea de la PR.
 - **Aplicado.** Tercera vuelta de `03-construccion.md`, 2026-11-28.
+
+## 4. Segunda viñeta de `BACKLOG.md`, en §2f (constructor)
+
+- **Consulta.** El plan limita lo de fuera de `front/react/` a una viñeta de `BACKLOG.md` §2g. El juez de UX pidió
+  además anotar en §2f (`shortName`, B-24) que la Comunidad de Madrid queda sin rótulo. ¿Se da por buena esa
+  segunda viñeta o hay que volver al planificador o a Javier?
+- **Respuesta del asesor (resumen).** Se da por buena y basta con declararla en la PR. Es aditiva (sólo líneas
+  nuevas al final de §2f), está dentro de las reglas («lo pendiente va a `BACKLOG.md`»; FORMA-DE-TRABAJO §5) y nace
+  de un cambio de comportamiento posterior al plan. Condiciones: la línea de alcance de la PR nombra las dos
+  viñetas y dice que la de §2f la pidió el juez de UX y que el orquestador puede moverla o retirarla; `02-plan.md` no
+  se reescribe; ninguna otra línea de `BACKLOG.md`, y si otro juez pide una tercera, se consulta de nuevo. Riesgo
+  bajo de conflicto al fusionar en §2f, que resuelve el orquestador.
+- **Aplicado.** Línea de alcance para la PR en `03-construccion.md`, 2026-11-28.
