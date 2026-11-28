@@ -23,3 +23,5 @@ docs/EVENTOS-INTEGRACION.md
 .claude/hooks/guard.tests.ps1
 .claude/hooks/banned-names.ps1
 scripts/comprobar-nombres.ps1
+docs/LENGUAJE-UBICUO.md
+integration/CLAUDE.md

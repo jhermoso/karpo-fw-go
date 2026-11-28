@@ -82,8 +82,19 @@ git tag v0.1.0
 FW=$(git rev-parse HEAD)
 
 step "Framework: build, vet y test; vet de integration/"
-go build ./... && go vet ./... && go test -count=1 ./...
+go build ./...
+go vet ./...
+go test -count=1 ./...
 (cd integration && go vet ./...)
+
+step "Framework: los enlaces .md de README.md y CLAUDE.md existen"
+for doc in README.md CLAUDE.md; do
+    [ -f "$doc" ] || continue
+    for l in $(grep -oE '\]\([^)#]+\.md' "$doc" | sed 's/^](//' | grep -vE '^[a-z]+://' || test $? = 1); do
+        test -f "$l" || { echo "enlace roto en $doc: $l"; exit 1; }
+    done
+done
+echo "bien"
 
 step "Framework: pruebas de la guarda"
 pwsh -NoProfile -File .claude/hooks/guard.tests.ps1 | tail -1
@@ -102,6 +113,9 @@ sed -i "s#^module $OLD\$#module $NEW#" go.mod
 grep -q "^module $NEW\$" go.mod
 go mod edit -require=$OLD@v0.1.0
 (cd integration && go mod edit -dropreplace=$OLD -require=$NEW@v0.0.0 -require=$OLD@v0.1.0 -replace=$NEW=../)
+for m in cmd/karpo-postgres cmd/karpo-smoke-postgres; do
+    (cd $m && go mod edit -dropreplace=$OLD -require=$NEW@v0.0.0 -require=$OLD@v0.1.0 -replace=$NEW=../../)
+done
 
 step "ERP: go.mod con la etiqueta local v0.1.0"
 printf '[url "file:///%s/fwpub"]\n\tinsteadOf = https://%s\n[protocol "file"]\n\tallow = always\n' "$(cygpath -m "$T")" "$OLD" > "$T/gitconfig"
@@ -110,6 +124,8 @@ tagenv() { env GIT_CONFIG_GLOBAL="$(cygpath -m "$T/gitconfig")" GOPRIVATE='githu
     GOMODCACHE="$(cygpath -m "$T/modcache")" GOFLAGS=-mod=mod "$@"; }
 tagenv go mod tidy
 (cd integration && tagenv go mod tidy)
+(cd cmd/karpo-postgres && tagenv go mod tidy)
+(cd cmd/karpo-smoke-postgres && tagenv go mod tidy)
 for d in github.com/go-sql-driver/mysql github.com/jackc/pgx/v5 github.com/microsoft/go-mssqldb github.com/sijms/go-ora/v2; do
     grep -q "$d " integration/go.mod
 done
@@ -136,14 +152,24 @@ cp -r "$T/erp" "$T/erp-replace"
 cd "$T/erp-replace"
 go mod edit -replace=$OLD=../fwpub
 (cd integration && go mod edit -replace=$OLD=../../fwpub)
-GOFLAGS=-mod=mod go build ./... && GOFLAGS=-mod=mod go vet ./... && GOFLAGS=-mod=mod go test -count=1 ./...
-(cd integration && GOFLAGS=-mod=mod go vet ./...)
+export GOFLAGS=-mod=mod
+go build ./...
+go vet ./...
+go test -count=1 ./...
+(cd integration && go vet ./...)
+(cd cmd/karpo-postgres && go mod edit -replace=$OLD=../../../fwpub && go build ./...)
+(cd cmd/karpo-smoke-postgres && go mod edit -replace=$OLD=../../../fwpub && go build -tags smoke ./...)
+unset GOFLAGS
 
 step "ERP con la etiqueta (copia erptag): build, vet y test; vet de integration/"
 cp -r "$T/erp" "$T/erptag"
 cd "$T/erptag"
-tagenv go build ./... && tagenv go vet ./... && tagenv go test -count=1 ./...
+tagenv go build ./...
+tagenv go vet ./...
+tagenv go test -count=1 ./...
 (cd integration && tagenv go vet ./...)
+(cd cmd/karpo-postgres && tagenv go build ./...)
+(cd cmd/karpo-smoke-postgres && tagenv go build -tags smoke ./...)
 
 echo
 echo "SEPARACION OK fw=$FW erp=$ERP"
