@@ -252,7 +252,6 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
 - **`shortName`:** no se emite; pasa a §2f (B-24).
 - **Países sin geometría propia en Natural Earth 10m** (BQ, BV, CC, CX, GF, GP, MQ, RE, SJ, TK y
   YT): si hacen falta, salen de OSM.
-- **Las migas del front desde la URL con el `.pmtiles` real** son trabajo del front (su sesión).
 - **Instantánea de la BDDAE (opcional):** el WFS cambia cada trimestre, así que regenerar idéntico
   exige guardar las 9 páginas descargadas (752 MB, CC-BY 4.0 lo permite) fuera del repositorio.
   Hoy lo que se conserva es el artefacto y su procedencia (`karpo.provenance.txt`).
@@ -263,13 +262,15 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
   Anteriores a esta rama y que la lista de B-15 no recoge:
   - `country.go:130:95`, `135:101`, `144:81`, `145:112`, `148:98`: ARITHMETIC_BASE, sin cubrir.
   - `geography.go:161:15`: INCREMENT_DECREMENT, vivo.
+- **Cobertura de `pkg/testing/archtest` por debajo del 80 %, anterior a `refactor/preparar-separacion`:**
+  63,3 % en la rama (medido el 2026-11-28); la rama no añade código al paquete, sólo mueve a
+  `contexts/archrules` las pruebas de las reglas 7, 9 (contextos), 10 y 11. El déficit se queda en
+  el framework tras separar (`pkg/testing/archtest` va al repositorio público).
 - **Cobertura por debajo del 80 % anterior a esta rama** (no baja; el código nuevo está cubierto:
   `MountPMTiles` 100 %, `Load` 94,4 %, `MapKeys` 96,8 %):
   - `host/serve`: 39,6 % en `origin/main`, 46,2 % en la rama.
   - `contexts/geography/infrastructure`: 60,5 % → 63,8 %.
   - `cmd/geokeys`: 66,7 %; `run` al 83,3 %, lo que falta es `main` (capa fina sobre `MapKeys`).
-- **`GetBoundary` repite la subida de `parentCode`:** `mapParents` hace hasta 3 consultas aunque
-  ya se han cargado los `Ancestors`. Se pueden reutilizar; hoy es una ficha, sin coste apreciable.
 - **Front (`front/react`): supervivientes de mutación y cobertura anteriores a la rama**
   `feat/front-react-mapas-pmtiles` (las claves `code`/`parentCode`, las migas por la API y el PMTiles real en el
   front). StrykerJS 10.1.1, `cd front/react && npm run mutacion`, medido el 2026-11-28 sobre `src/map/aggregate.ts`,
@@ -308,8 +309,6 @@ La tesela `karpo.pmtiles` y la API con `code` y `parentCode` están hechas (rama
     encuadre feo. Se pide como B-29 en `front/react/docs/PETICIONES-BACKEND.md` (un `/geo/karpo.bbox.json` que
     genere `tools/geo/build.sh`, no la API); con la caja, el front tendría que encuadrar a ella antes de leer las
     entidades.
-  - La viñeta «Las migas del front desde la URL con el `.pmtiles` real» de esta sección queda resuelta en esa
-    rama; el orquestador decide si la retira.
 
 ### 3. PoC Frontend: Evaluación de Stack Ligero (Svelte 5 / SolidJS)
 - Prototipar la interfaz de listado y ficha de `Parties`.

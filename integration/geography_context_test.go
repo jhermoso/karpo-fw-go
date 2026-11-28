@@ -16,15 +16,16 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestGeographyContext carga la semilla de 32.500 filas en cada motor (inserciones por lotes,
 // INSERT ALL en Oracle) y la recorre: búsqueda, ascendientes, toda España (listas IN dentro del
 // límite de parámetros de SQL Server), códigos postales, países e IBAN.
 func TestGeographyContext(t *testing.T) {
-	for _, e := range engines {
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+	for _, e := range enginetest.Engines() {
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			ginfra.DropAll(ctx, db)
 			_, _ = db.ExecContext(ctx, "DELETE FROM "+sqlrepo.DefaultMigrationsTable+" WHERE context = '"+ginfra.Context+"'")
@@ -39,7 +40,7 @@ func TestGeographyContext(t *testing.T) {
 			if _, err := m.Migrate(ctx); err != nil {
 				t.Fatal(err)
 			}
-			t.Logf("%s: schema and seed in %v", e.name, time.Since(start).Round(time.Millisecond))
+			t.Logf("%s: schema and seed in %v", e.Name, time.Since(start).Round(time.Millisecond))
 
 			ac, _ := authz.NewContext(authz.Context{Subject: fw.NewUUID(), SubjectName: "reader", Kind: authz.Service,
 				Permissions: []authz.Permission{gapp.PermBoundaryRead, gapp.PermReferenceRead}})

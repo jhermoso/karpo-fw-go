@@ -95,16 +95,30 @@ func (p Ports) Ancestors(ctx context.Context, id string) ([]contracts.BoundaryRe
 	if err != nil {
 		return nil, err
 	}
-	out := []contracts.BoundaryRef{}
+	chain, err := p.ancestorChain(ctx, b)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]contracts.BoundaryRef, 0, len(chain))
+	for _, a := range chain {
+		out = append(out, ref(a))
+	}
+	return out, nil
+}
+
+// ancestorChain sube desde b hasta la raíz, el más cercano primero (una lectura por nivel).
+func (p Ports) ancestorChain(ctx context.Context, b *domain.Boundary) ([]*domain.Boundary, error) {
+	out := []*domain.Boundary{}
 	for range MaxDepth {
 		parent, ok := b.Parent()
 		if !ok {
 			break
 		}
+		var err error
 		if b, err = p.Boundaries.Get(ctx, parent); err != nil {
 			return nil, err
 		}
-		out = append(out, ref(b))
+		out = append(out, b)
 	}
 	return out, nil
 }

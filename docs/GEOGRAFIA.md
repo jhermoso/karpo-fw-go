@@ -71,7 +71,10 @@ contexts/geography/
   - `CheckIBAN` combina `vocab.IBAN` (ISO 13616, mod 97) con la longitud y el formato del país.
 - **Rutas:**
   - `GET /api/geography/boundaries?q&type&parent&grouping` y `GET /api/geography/boundaries/{id}`
-    (con ancestros y agrupaciones);
+    (con ancestros y agrupaciones). Cada ancestro, el más cercano primero, lleva los mismos
+    campos que el límite (`level`, `geoCode`, `nutsCode`, `lauCode`, `ineCode`, `code`,
+    `parentCode`…). La ficha sube la cadena una vez y saca de ella los `parentCode`, sin
+    consultas de más (B-23 del front);
   - `GET /api/geography/postal-codes?country&code` y `POST /api/geography/address-check`;
   - `GET /api/reference/countries[/{alpha2}]` y
     `GET /api/reference/{currencies|languages|time-zones|street-types|boundary-types|boundary-levels}`;

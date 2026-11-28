@@ -1,4 +1,4 @@
-package archtest_test
+package archrules_test
 
 import (
 	"go/build/constraint"
