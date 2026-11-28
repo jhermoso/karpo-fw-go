@@ -17,6 +17,7 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 	"github.com/jhermoso/karpo-fw-go/pkg/time/fake"
 )
 
@@ -69,12 +70,12 @@ func (l *exportedList) Page(ctx context.Context, filters map[string]string, curs
 // un worker que es otro, el límite de trabajos a la vez, la cancelación mientras escribe, el
 // progreso anotado en una lista larga, la caducidad con un reloj adelantado y los listados.
 func TestExportsContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			einfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{einfra.Migrations()})

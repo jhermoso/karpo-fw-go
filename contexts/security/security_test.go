@@ -945,8 +945,9 @@ func TestCatalog_EveryContextDeclaresItsPermissions(t *testing.T) {
 }
 
 func TestSecurity_LayersRespectTheArchitecture(t *testing.T) {
-	const m = "github.com/jhermoso/karpo-fw-go"
-	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", m+"/contexts/security/domain")
+	const m = "github.com/jhermoso/karpo-fw-go" // el framework
+	const e = "github.com/jhermoso/karpo-fw-go" // el ERP: karpo-erp-go al separarlos
+	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", e+"/contexts/security/domain")
 	archtest.AssertOnlyImports(t, "contracts", false, archtest.Std)
 	archtest.AssertTreeDoesNotImport(t, "application", []string{"/pkg/persistence", "/pkg/distribution", "database/sql", "net/http"})
 	// Security no está atado al JWT de secreto compartido: sólo lo conoce el adaptador HTTP.

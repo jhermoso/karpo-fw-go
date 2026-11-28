@@ -1615,11 +1615,12 @@ func endToEnd(t *testing.T, newDirectory func(*testing.T) directory) {
 }
 
 func TestParties_LayersRespectTheArchitecture(t *testing.T) {
-	const m = "github.com/jhermoso/karpo-fw-go"
-	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", m+"/contexts/parties/domain")
+	const m = "github.com/jhermoso/karpo-fw-go" // el framework
+	const e = "github.com/jhermoso/karpo-fw-go" // el ERP: karpo-erp-go al separarlos
+	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", e+"/contexts/parties/domain")
 	archtest.AssertOnlyImports(t, "contracts", false, archtest.Std)
 	archtest.AssertOnlyImports(t, "application", false, archtest.Std, m+"/pkg/domain/...", m+"/pkg/application", m+"/pkg/application/...",
-		m+"/contexts/parties/domain", m+"/contexts/parties/contracts")
+		e+"/contexts/parties/domain", e+"/contexts/parties/contracts")
 	archtest.AssertTreeDoesNotImport(t, "application", []string{"/pkg/persistence", "/pkg/distribution", "database/sql", "net/http"})
 	archtest.AssertTreeDoesNotImport(t, "distribution", []string{"/pkg/persistence", "/contexts/parties/infrastructure"})
 }

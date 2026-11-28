@@ -93,3 +93,37 @@ antes, que Theros no mueva su copia hasta terminarla.
 - integration/ es un módulo Go propio (su go.mod) con 40 ficheros; 35 importan contexts o host y van al ERP. Se quedan en el framework docker-compose.yml, go.mod, go.sum, integration_test.go y run.ps1; los adaptadores por motor viven en pkg/, así que la conformidad se queda entera en el framework.
 - Los cuatro de cmd/ (karpo, karpo-postgres, karpo-smoke, karpo-smoke-postgres) importan el ERP: van todos al ERP.
 - Estado: sólo preparación. No se ha creado el repositorio privado, no se han borrado rutas ni reescrito historia; las decisiones de §6 ya están tomadas; lo irreversible espera a la demo de Theros (§5).
+
+### Pasos reversibles hechos (rama `refactor/preparar-separacion`, 2026-11-28)
+
+Según el ensayo de separación (su análisis sigue sin commit en el worktree del ensayo; lo que hace falta del guion está copiado en «Cambios al guion», más abajo):
+
+- **Las reglas de arquitectura del ERP salen de `pkg/`.** `pkg/testing/archtest` ya no lee
+  `contexts/`, `cmd/` ni `host/`. La regla 7 (contextos a través de contratos), la parte de los
+  contextos de la regla 9 (OpenTelemetry) y las reglas 10 y 11 (publicadora de humo, con su prueba
+  de que muerden) están en `contexts/archrules`, que lee la ruta del módulo de su `go.mod`: siguen
+  valiendo cuando el ERP sea `karpo-erp-go`. La regla 7 falla si no ve ninguna importación entre
+  contextos, para no pasar en falso con un módulo equivocado.
+- **Arnés de motores en `pkg/testing/enginetest`** (`Engines`, `Open`, `OpenWith`, `DotNetGUIDs`),
+  sólo con la biblioteca estándar y `sqlrepo`, sin drivers: cada `integration/` importa en blanco
+  los suyos en `integration/drivers_test.go`, un fichero propio que va a los dos lados. `integration/` usa el arnés en todos sus ficheros.
+- **Tablas de Parties, una lista por lado.** El ERP tiene `dropPartiesTables` en
+  `integration/parties_tables_test.go`; el framework, `dropExampleTables` en `integration_test.go`.
+  Mientras compartan repositorio comparten bases de integración, y las tablas del contexto Parties
+  apuntan a `parties`, así que la lista del framework lleva todavía las del ERP. **Tras separar, se
+  reduce a las del ejemplo** (`parties`, `party_contacts` y las del migrador).
+- **Constante `e` en las 24 pruebas de arquitectura de los contextos**: `const e` es el módulo del
+  ERP y se usa en `e+"/contexts/..."`; `m` sigue siendo el framework. Hoy valen lo mismo.
+
+Cambios al guion del ensayo (§5 de su análisis), comprobados en un clon desechable:
+
+- `integration/parties_tables_test.go` y `contexts/archrules/` van al ERP (ya lo hacía la lista).
+- `integration/drivers_test.go` va a los dos lados: se añade a `fw-paths.txt` y **no** a
+  `erp-out.txt`. Sin él, la integración del ERP compila pero no abre ningún motor
+  (`sql: unknown driver`) y `go mod tidy` le quitaría los drivers del `go.mod`.
+- El bucle que añadía `const e` sobra; en su lugar, en el ERP:
+  `sed -i "s#const e = \"$OLD\"#const e = \"$NEW\"#"` sobre los ficheros con `const e`.
+- `integration/` del ERP: módulo `$NEW/integration`, `require` y `replace` de los dos módulos
+  (el framework hacia su clon o su etiqueta, el ERP hacia `../`).
+- Después de separar, en el framework: reducir `dropExampleTables` a `parties`, `party_contacts`,
+  `schema_migrations` y `schema_migrations_lock`.

@@ -330,8 +330,9 @@ func TestInventory_LedgerLevelsAndReservations_MemoryThenSQLite(t *testing.T) {
 }
 
 func TestInventory_LayersRespectTheArchitecture(t *testing.T) {
-	const m = "github.com/jhermoso/karpo-fw-go"
-	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", m+"/contexts/inventory/domain")
+	const m = "github.com/jhermoso/karpo-fw-go" // el framework
+	const e = "github.com/jhermoso/karpo-fw-go" // el ERP: karpo-erp-go al separarlos
+	archtest.AssertOnlyImports(t, "domain", false, archtest.Std, m+"/pkg/domain/...", e+"/contexts/inventory/domain")
 	archtest.AssertOnlyImports(t, "contracts", false, archtest.Std)
 	archtest.AssertTreeDoesNotImport(t, "application", []string{"/pkg/persistence", "/pkg/distribution", "database/sql", "net/http"})
 }

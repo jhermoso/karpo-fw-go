@@ -12,6 +12,7 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestIDsFilterAtTheMaximum pide en cada motor una lista con ámbito (los transportistas) por
@@ -19,12 +20,12 @@ import (
 // un solo IN del máximo de Oracle, los parámetros de SQL Server con el ámbito y otro filtro, y la
 // comparación de la identidad. Salen sólo los pedidos del ámbito; con 1001 es un error de validación.
 func TestIDsFilterAtTheMaximum(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			sinfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{sinfra.Migrations()})

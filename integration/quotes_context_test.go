@@ -18,6 +18,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 	"github.com/jhermoso/karpo-fw-go/pkg/time/fake"
 )
 
@@ -35,12 +36,12 @@ func (q quotedItems) Price(_ context.Context, _ odomain.OrganizationID, _ odomai
 // unidad de trabajo con él, el rechazo, la retirada de un borrador que nunca tuvo número, la
 // caducidad con un reloj adelantado y las búsquedas.
 func TestQuotesContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			oinfra.DropAll(ctx, db)
 			m, err := sqlrepo.NewMigrator(db, []sqlrepo.MigrationSet{oinfra.Migrations()})

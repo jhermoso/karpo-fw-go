@@ -1,9 +1,7 @@
 package archtest_test
 
 import (
-	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/jhermoso/karpo-fw-go/pkg/testing/archtest"
@@ -121,38 +119,8 @@ func TestMatchesAndImports(t *testing.T) {
 	}
 }
 
-// Regla 7: los contextos delimitados hablan a través de contratos. Un contexto sólo puede
-// importar otro a través de su paquete de contratos (Published Language y Open Host Service), y
-// nunca en su dominio.
-func TestContexts_DependOnEachOtherThroughContracts(t *testing.T) {
-	dirs, err := os.ReadDir(root(t, "contexts"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, d := range dirs {
-		if !d.IsDir() {
-			continue
-		}
-		name := d.Name()
-		imps, err := archtest.Imports(root(t, "contexts", name), true)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, imp := range imps {
-			rest, ok := strings.CutPrefix(imp.Path, module+"/contexts/")
-			if !ok {
-				continue
-			}
-			other, sub, _ := strings.Cut(rest, "/")
-			if other == name {
-				continue
-			}
-			if sub != "contracts" || strings.Contains(filepath.ToSlash(imp.File), "/domain/") {
-				t.Errorf("%s imports %s: contexts may only use other contexts' contracts, outside their domain", imp.File, imp.Path)
-			}
-		}
-	}
-}
+// Regla 7 (los contextos hablan a través de contratos), 10 y 11 (la publicadora de humo) son
+// del ERP: están en contexts/archrules, para que el framework no lea rutas del ERP.
 
 // Regla 8: los árboles de observabilidad (los contratos y sus implementaciones sin dependencias)
 // sólo usan la biblioteca estándar y este módulo. La regla 2 cubre los paquetes de contratos;
@@ -168,10 +136,11 @@ func TestObservability_IsStandardLibraryOnly(t *testing.T) {
 	}
 }
 
-// Regla 9: OpenTelemetry nunca entra en el framework ni en los contextos delimitados. Su
+// Regla 9: OpenTelemetry nunca entra en el framework (contexts/archrules lo comprueba en los
+// contextos delimitados). Su
 // adaptador implementa trace.Tracer y metrics.Meter en un módulo aparte con su propio go.mod.
 func TestOpenTelemetry_StaysOutOfTheFramework(t *testing.T) {
-	for _, tree := range []string{"pkg", "contexts", "examples"} {
+	for _, tree := range []string{"pkg", "examples"} {
 		archtest.AssertTreeDoesNotImport(t, root(t, tree), []string{"go.opentelemetry.io"})
 	}
 }

@@ -36,6 +36,7 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/messaging/inprocess"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestAssetsContext ejecuta Assets con Purchases, Fiscal, Accounting y Parties en cada motor:
@@ -43,12 +44,12 @@ import (
 // en orden, la amortización (cargada una sola vez), un desguace y una venta, y los asientos que
 // Accounting contabiliza por cada mes y cada baja a través de su inbox SQL.
 func TestAssetsContext(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			asinfra.DropAll(ctx, db)
 			uinfra.DropAll(ctx, db)

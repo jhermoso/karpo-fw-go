@@ -44,6 +44,7 @@ import (
 	fw "github.com/jhermoso/karpo-fw-go/pkg/domain"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
 
 // TestHost migra todos los contextos a una sola base de datos de cada motor (no puede haber dos que
@@ -52,12 +53,12 @@ import (
 // en una de ellas, su exportación escrita por las tareas de fondo, y los mensajes de todos los
 // contextos entregados.
 func TestHost(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			for _, drop := range []func(context.Context, *sqlrepo.DB){mailbox.DropAll, expinfra.DropAll, modinfra.DropAll, exginfra.DropAll, fininfra.DropAll,
 				wrkinfra.DropAll, shpinfra.DropAll, docinfra.DropAll, astinfra.DropAll, accinfra.DropAll, treinfra.DropAll, payinfra.DropAll, purinfra.DropAll,
