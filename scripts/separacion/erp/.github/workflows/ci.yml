@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The module is github.com/jhermoso/karpo-erp-go. The framework (github.com/jhermoso/karpo-fw-go)
+# is a normal dependency of go.mod, downloaded from the Go module proxy: nothing is cloned.
+env:
+  GOPROXY: https://proxy.golang.org,direct
+
+jobs:
+  test:
+    name: Unit, architecture and SQLite (race)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l integration host cmd contexts e2e contracts)
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      # Without the tag: the smoke publisher is not compiled, and the rule that keeps it behind
+      # its tag (host/archtest_erp_test.go and contexts/archrules) runs here.
+      - name: go test -race
+        run: go test -race -count=1 ./...
+
+      # The smoke publisher (development only, build tag smoke): it compiles and its barriers hold.
+      - name: Smoke publisher (go vet and its tests, with the tag)
+        run: go vet -tags smoke ./... && go test -tags smoke -count=1 ./host/smoke/... ./cmd/karpo-smoke/...
+
+      - name: Smoke publisher on PostgreSQL (its own module; go vet and its tests, with the tag)
+        working-directory: cmd/karpo-smoke-postgres
+        run: go vet -tags smoke ./... && go test -tags smoke -count=1 ./...
+
+  integration:
+    # Needs the framework tag to be public on the proxy (go list -m github.com/jhermoso/karpo-fw-go@v0.1.0).
+    name: Integration (PostgreSQL, Supabase, SQL Server, Oracle, MySQL)
+    runs-on: ubuntu-latest
+    needs: test
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: karpo
+          POSTGRES_PASSWORD: karpo
+          POSTGRES_DB: karpo
+        ports: ["55433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U karpo"
+          --health-interval 5s --health-retries 30
+
+      # Supabase: its PostgreSQL image (extensions, roles and the auth, storage... schemas), a
+      # possible production target. Same image as integration/docker-compose.yml.
+      supabase:
+        image: supabase/postgres:17.11.0.004
+        env:
+          POSTGRES_PASSWORD: karpo
+        ports: ["54433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -h localhost"
+          --health-interval 5s --health-retries 60
+
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Karpo_2026!"
+          MSSQL_PID: Developer
+        ports: ["51433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Karpo_2026!' -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-retries 30
+
+      oracle:
+        image: gvenzl/oracle-free:23-slim-faststart
+        env:
+          ORACLE_PASSWORD: karpo
+          APP_USER: karpo
+          APP_USER_PASSWORD: karpo
+        ports: ["51521:1521"]
+        options: >-
+          --health-cmd healthcheck.sh
+          --health-interval 10s --health-retries 60
+
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: karpo
+          MYSQL_DATABASE: karpo
+          MYSQL_USER: karpo
+          MYSQL_PASSWORD: karpo
+        ports: ["53306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h localhost -pkarpo"
+          --health-interval 5s --health-retries 30
+
+    env:
+      KARPO_PG_DSN: postgres://karpo:karpo@localhost:55433/karpo?sslmode=disable
+      KARPO_SUPABASE_DSN: postgres://postgres:karpo@localhost:54433/postgres?sslmode=disable
+      KARPO_MSSQL_DSN: sqlserver://sa:Karpo_2026!@localhost:51433?database=master
+      KARPO_ORACLE_DSN: oracle://karpo:karpo@localhost:51521/FREEPDB1
+      KARPO_MYSQL_DSN: karpo:karpo@tcp(localhost:53306)/karpo?parseTime=true&loc=UTC
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: integration/go.mod
+          cache-dependency-path: integration/go.sum
+
+      - name: go vet
+        working-directory: integration
+        run: go vet ./...
+
+      - name: Integration suite on real servers
+        working-directory: integration
+        run: |
+          go test -count=1 -v ./... | tee integration.log
+          # Every engine must actually run: a missing DSN or server would only skip.
+          if grep -q -- "--- SKIP" integration.log; then
+            echo "Some engines were skipped"; exit 1
+          fi
+
+      - name: The PostgreSQL program (vet, and run against the real server)
+        working-directory: cmd/karpo-postgres
+        run: |
+          go vet ./...
+          go test -count=1 -v ./... | tee program.log
+          if grep -q -- "--- SKIP" program.log; then
+            echo "The program was not run"; exit 1
+          fi
