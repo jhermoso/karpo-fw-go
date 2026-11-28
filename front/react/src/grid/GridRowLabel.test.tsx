@@ -1,10 +1,11 @@
 // Nombre accesible de la fila cuando el `displayField` es un lookup (Proveedores: el id del party). Humo
 // del 2026-11-28: la fila se anunciaba con el UUID del party.
+import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Row } from '../contracts';
 import { clearLookupCache, rememberLookupLabel } from '../fields/lookup-cache';
 import { resetGridStores } from './store';
-import { mock, realConfig, renderGrid, setupMockServer, stubLayout } from './test-utils';
+import { createTestApi, mock, realConfig, renderGrid, setupMockServer, stubLayout } from './test-utils';
 
 setupMockServer();
 
@@ -38,6 +39,12 @@ function selectLabels(rows: HTMLElement[]): string[] {
   return rows.map((row) => row.querySelector('input[type="checkbox"]')?.getAttribute('aria-label') ?? '');
 }
 
+/** El botón del menú de acciones de la fila (`actions.open`): el último control con nombre de la fila. */
+function actionsLabel(row: HTMLElement): string {
+  const named = [...row.querySelectorAll('button[aria-label]')];
+  return named.at(-1)?.getAttribute('aria-label') ?? '';
+}
+
 describe('GridView · nombre accesible de la fila con displayField lookup', () => {
   it('con la caché llena, la fila del proveedor se nombra con el nombre del party', async () => {
     for (const s of suppliers()) rememberLookupLabel(PARTY, String(s.supplier), partyName(s.supplier));
@@ -55,5 +62,24 @@ describe('GridView · nombre accesible de la fila con displayField lookup', () =
     const h = renderGrid({ config: realConfig('supplier', OVERLAY) });
     await h.ready();
     for (const label of selectLabels(h.rows())) expect(label).not.toMatch(UUID);
+  });
+
+  it('sin caché ni interacción, la fila toma el nombre del party cuando llega la etiqueta', async () => {
+    // El GET del party se resuelve después del primer pintado; nadie toca la fila.
+    const base = createTestApi();
+    const get = vi.fn(async (config: Parameters<typeof base.get>[0], id: string) => {
+      if (config.id !== 'party') return base.get(config, id);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { id, name: partyName(id) } as Row;
+    });
+    const h = renderGrid({ config: realConfig('supplier', OVERLAY), api: { ...base, get } });
+    await h.ready();
+    const row = h.rows()[0]!;
+    const name = partyName(suppliers().find((s) => s.id === row.dataset.kxRow)!.supplier);
+    await waitFor(() => {
+      const current = h.rows()[0]!;
+      expect(selectLabels([current])[0]).toContain(name);
+      expect(actionsLabel(current)).toContain(name);
+    });
   });
 });

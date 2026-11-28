@@ -11,7 +11,7 @@ Rama `fix/front-react-humo`, sobre `origin/main` 0ab9cf2. Ejecuta el plan aproba
 | 2a. Valores crudos en las columnas de Proveedores (`category`) y Activos (`class`) | La misma herencia, en la columna | ídem |
 | 2b. Instalaciones y Delimitaciones en inglés con Go | Sin código: es el backend. Evidencia añadida a B-24 | `docs/PETICIONES-BACKEND.md` |
 | 2c. Puestos: «Active» crudo y filtro que no devolvía nada | La insignia, el detalle, el filtro y el árbol van sobre `status` (el identificador) con los seis estados de Go. La demo y la siembra se alinean con Go (D4) | `demo/config/entities/position.config.json`, `demo/data/dataset.mjs`, `demo/mocks/catalog-i18n.ts`, `demo/config/i18n/{es,en,ar}.json`, `scripts/seed-karpo.mjs` |
-| 3. Cabecera del detalle de un proveedor con el UUID del party | Funciones puras de etiqueta de registro que resuelven el lookup del `displayField` con la caché de lookups; las usan la ficha, la fila, la paleta y las relaciones (D2) | `src/fields/record-label.ts` (nuevo), `src/fields/hooks.ts` (`useRecordLabel`), `src/detail/Sheet.tsx`, `src/grid/GridView.tsx`, `src/shell/CommandPalette.tsx`, `src/detail/SheetRelations.tsx`, `src/detail/form-model.ts` (reexporta `getIn`) |
+| 3. Cabecera del detalle de un proveedor con el UUID del party | Funciones puras de etiqueta de registro que resuelven el lookup del `displayField` con la caché de lookups; las usan la ficha, la fila, la paleta y las relaciones (D2) | `src/fields/record-label.ts` (nuevo), `src/fields/hooks.ts` (`useRecordLabel`), `src/detail/Sheet.tsx`, `src/grid/GridView.tsx`, `src/grid/GridRow.tsx` (vuelta 2), `src/shell/CommandPalette.tsx`, `src/detail/SheetRelations.tsx`, `src/detail/form-model.ts` (reexporta `getIn`) |
 | 4. Retención «15.00» sin formato local | `withholdingRate` como `decimal` con `format: "0.00"`, `min: 0` y `max: 50` en el overlay del manifiesto. El MSW la limita a 0-50 con dos decimales, como Go (D3) | `demo/config/manifest.json`, `demo/mocks/entities.ts:775` |
 
 Documentación: `docs/COMPATIBILIDAD-CONFIG.md` («Herencia de opciones» y la tabla regenerada con la fila
@@ -42,6 +42,7 @@ Cada una se ejecutó sobre el código sin cambiar (los ficheros de producción d
 | ídem: mientras carga, el nombre de la entidad sin el UUID | salía el UUID |
 | ídem: si el GET falla, `row.id` | salía el UUID del party, no el id del registro |
 | `GridRowLabel.test.tsx`: con caché, el nombre del party; sin caché, nunca el UUID | el nombre accesible llevaba el UUID |
+| ídem (vuelta 2): sin caché ni interacción, la casilla y el menú de acciones toman el nombre del party cuando el GET se resuelve después del primer pintado | `Expected: "Plásticos Cantábrica S.A."`, `Received: "Seleccionar la fila "` (con el `GridRow.tsx` de la vuelta 1) |
 | `demo-humo.test.ts`: retención decimal `0.00`, 0..50; formato «15,00» | `text` sin formato ni límites |
 | ídem: Puestos `status` badge con los 6 ids de Go; detalle, filtro y árbol; claves en es, en y ar | no existía la columna `status` ni las claves |
 | `demo-handlers.test.mjs`: retención `60`, `15.555` y `-1` rechazadas en PUT y POST | `60` y `15.555` se aceptaban |
@@ -55,7 +56,7 @@ Comprueba lo mismo que las pruebas de componente de arriba, que sí fallaron.
 
 | Comando (en `front/react`) | Resultado |
 |---|---|
-| `npm run check` | Verde: 110 ficheros y 1699 pruebas (unit + components), 8 ficheros y 176 pruebas de contrato, licencias, iconos, i18n, build, presupuesto (215 kB, margen 1,9 kB) y `pack:check` |
+| `npm run check` | Verde (vuelta 2): 110 ficheros y 1700 pruebas (unit + components), 8 ficheros y 176 pruebas de contrato, licencias, iconos, i18n, build, presupuesto (215 kB, margen 1,9 kB) y `pack:check` |
 | `npm run test:e2e` | 1 fallo en la primera pasada, corregido; en verde después (ver «e2e») |
 | `npx vitest run --project unit --project components --coverage` | Líneas: total 95,07 %; `src/config` 96,65 %; `src/fields` 98,95 %. `inherit-options.ts` y `record-label.ts` 100 % de líneas y ramas; `fields/hooks.ts` 96,42 % |
 | `npx stryker run stryker.front-humo.config.mjs` | 176 mutantes: 176 muertos, 0 supervivientes, 0 NO COVERED, 0 TIMEOUT. Puntuación 100 % |
@@ -117,6 +118,27 @@ solo, en el mismo proceso y el mismo puerto. No se paró ni se relanzó nada.
 
 Las capturas quedan en el directorio temporal de la sesión, no en el repositorio.
 
+## Vuelta 2: respuesta del asesor sobre el nombre de la fila
+
+Con la vuelta 1, el nombre accesible de la fila de un proveedor quedaba vacío hasta que algo repintara esa fila:
+`GridRow` está memoizada, `env.rowLabel` sólo depende de `config` y la caché de lookups no avisa. El asesor
+recomendó arreglarlo en esta rama. `GridRow` llama a `useRecordLabel(row, env.config)` y usa
+`label ?? env.rowLabel(row)` en la casilla (`select.row`) y en el menú de acciones (`actions.open`):
+
+- no añade peticiones: `resolveLookupLabel` comparte la promesa en curso por id con la celda;
+- sólo repinta esa fila (estado local del gancho);
+- en las entidades sin lookup en el `displayField`, `useRecordLabel` usa `NO_LOOKUP` y el efecto no hace nada;
+- `labelForRowId` (`GridView.tsx`) no cambia: lee la caché en el momento del evento.
+
+Son dos líneas en un `.tsx`, una llamada sin ramas a funciones ya mutadas, así que no entran en el `mutate` de
+StrykerJS (mismo criterio que los demás sitios de llamada); las cubre `GridRowLabel.test.tsx`.
+
+Comprobado en la vuelta 2: `npm run check` en verde (presupuesto 213,1 kB, margen 1,9 kB, sin cambio);
+`npx vitest run -c vitest.e2e.config.ts e2e/proveedores.e2e.ts`, 4 de 4; y en vivo contra Go, la casilla y el
+menú de acciones de las filas de Proveedores se llaman «Seleccionar la fila Plásticos Cantábrica S.A.» y
+«Acciones de la fila Plásticos Cantábrica S.A.» sin tocar la fila. No se repitió la batería e2e completa ni
+StrykerJS (su `mutate` no incluye `GridRow.tsx`).
+
 ## Desviaciones del plan
 
 1. **Código de estado del MSW.** El plan decía 422 para la retención fuera de rango. El motor de
@@ -138,10 +160,11 @@ avisar a «Orquestador Theros»).
   toda la demo, pruebas e2e y capturas versionadas. Sin corregir.
 - **Riesgo D1:** si Go añade un valor a `category` o `class`, se verá crudo y no pasará la validación al editar.
 - **Riesgo D1:** en árabe faltan las claves `options.*` de proveedor y activo; caen al inglés.
-- **Riesgo D2, visto en vivo:** el nombre accesible de la fila de un proveedor queda **vacío**
-  («Seleccionar la fila ») mientras la caché de lookups no tiene la etiqueta, y la fila no se vuelve a pintar
-  cuando la celda la resuelve. Antes era el UUID. La salida de fondo es `supplierName` en el DTO (B-7); en el
-  front, que la fila se repinte cuando llega la etiqueta.
+- **Riesgo D2, visto en vivo:** el nombre accesible de la fila de un proveedor (casilla y menú de acciones) es
+  genérico («Seleccionar la fila ») mientras llega la etiqueta del party (transitorio) y **para siempre si el
+  `GET /api/parties/{id}` falla**, porque el DTO de proveedor no trae nombre. Desde la vuelta 2 la fila sí se
+  repinta sola cuando la etiqueta llega (`GridRow` usa `useRecordLabel`). La salida de fondo es `supplierName` en
+  el DTO (B-7).
 - **Riesgo D2:** `createLabelBatcher`/`labelOf` (`src/api/hooks.ts`) da el valor crudo para un lookup que apunte
   a una entidad cuyo `displayField` sea a su vez un lookup (anotado en B-7).
 - `src/config/demo-humo.test.ts` lee `contexts/hr/domain/wellknown.go`: depende del árbol de Go y hay que

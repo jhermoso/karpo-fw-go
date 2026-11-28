@@ -2,6 +2,7 @@
 // Memoizada: recibe sólo lo de su fila, así que una edición repinta una fila y no toda la ventana.
 import { memo, useMemo } from 'react';
 import type { CommandDef, Row } from '../contracts';
+import { useRecordLabel } from '../fields/hooks';
 import { DataCell } from './GridCell';
 import { RowActions } from './RowActions';
 import { inRange, type Range } from './keyboard';
@@ -79,6 +80,9 @@ export const GridRow = memo(function GridRow({
     () => (override ? ({ ...(base ?? { id: rowId }), ...override.values } as Row) : (base ?? ({ id: rowId } as Row))),
     [override, base, rowId],
   );
+  // Nombre accesible de la fila: la etiqueta del lookup del `displayField` repinta sólo esta fila cuando llega
+  // (la caché de lookups no avisa y la fila está memoizada). Sin lookup, `rowLabel` como siempre.
+  const rowName = useRecordLabel(row, env.config).label ?? env.rowLabel(row);
   const phase = status?.phase;
   const dirtyColumns = new Set(override ? layout.filter((column) => isFieldDirty(override, server, column.id, env.kinds)).map((column) => column.id) : []);
   const dirty = override
@@ -125,7 +129,7 @@ export const GridRow = memo(function GridRow({
             type="checkbox"
             tabIndex={-1}
             checked={selected}
-            aria-label={env.t('select.row', { label: env.rowLabel(row) })}
+            aria-label={env.t('select.row', { label: rowName })}
             onChange={() => undefined}
             onClick={(event) => handlers.onToggleSelected(rowId, event.shiftKey)}
           />
@@ -167,7 +171,7 @@ export const GridRow = memo(function GridRow({
             row={row}
             commands={commands}
             open={menuOpen}
-            label={env.t('actions.open', { label: env.rowLabel(row) })}
+            label={env.t('actions.open', { label: rowName })}
             commandLabel={(command) => env.text(command.label)}
             onOpenChange={(open) => onMenuChange(rowId, open)}
             onSelect={handlers.onCommand}
