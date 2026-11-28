@@ -12,6 +12,7 @@ import { useSession } from '../auth';
 import { useText } from '../config';
 import { ManifestContext, type EntityConfig, type EntityRoute, type FieldDef, type Row } from '../contracts';
 import { useLookupLabel } from '../fields/hooks';
+import { recordLabelOr } from '../fields/record-label';
 import { Icon, Skeleton } from '../ui';
 import { canReadEntity } from '../shell/menu';
 import { buildEntityTarget, targetToString } from '../shell/route';
@@ -78,7 +79,7 @@ export function SheetRelations({ config, row, fields, navigate }: SheetRelations
           <RelationAnchor
             route={{ entity: config.id, view: 'tree', params: { focus: row.id } }}
             navigate={navigate}
-            label={t('relations.treeLabel', { name: String(getIn(row, config.displayField) ?? row.id) })}
+            label={t('relations.treeLabel', { name: recordLabelOr(row, config, String(row.id)) })}
           >
             <Icon name="tree-structure" />
             <span>{t('relations.tree')}</span>
@@ -142,7 +143,7 @@ function ParentRelation({ config, parentId, navigate }: { config: EntityConfig; 
   const { t } = useTranslation('detail');
   const resolve = useText();
   const query = useEntityRecord(config, parentId);
-  const name = query.data ? String(getIn(query.data, config.displayField) ?? parentId) : undefined;
+  const name = query.data ? recordLabelOr(query.data, config, parentId) : undefined;
   return (
     <div data-kx-part="fact" data-kx-fact="parent">
       <dt>{t('relations.within')}</dt>

@@ -146,7 +146,14 @@
       "name": "منصب",
       "namePlural": "المناصب",
       "description": "مناصب المؤسسة وسلسلة تبعيتها (الهيكل التنظيمي)",
-      "status": { "planned": "مخطَّط", "open": "شاغر", "filled": "مشغول", "closed": "مغلق" },
+      "status": {
+        "active": "نشط",
+        "inactive": "غير نشط",
+        "vacant": "شاغر",
+        "frozen": "مجمّد",
+        "pendingApproval": "بانتظار الموافقة",
+        "budgeted": "مدرج في الميزانية"
+      },
       "actions": { "view": "عرض التفاصيل" },
       "views": { "tree": "الهيكل التنظيمي" }
     },

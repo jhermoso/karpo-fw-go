@@ -712,7 +712,14 @@ const POSITION_SPEC = [
   [5, 'Analista de Producto', 4, 28], // 44
 ];
 
+// Puestos sin titular. En Go sólo es vacante un puesto activo sin titular: tres se crean sin activar
+// (`Budgeted` o `Pending Approval`) para que el organigrama enseñe más de un estado.
 const VACANT = new Set([7, 11, 14, 23, 34, 39, 44]);
+const NOT_ACTIVE = new Map([
+  [34, 'Budgeted'],
+  [39, 'Pending Approval'],
+  [44, 'Budgeted'],
+]);
 
 function buildPositions(kit, orgs) {
   const organization = orgs[0].id;
@@ -724,21 +731,27 @@ function buildPositions(kit, orgs) {
     Description: `Puesto de ${title.toLowerCase()}`,
     Active: true,
   }));
+  // Los seis estados de Go (contexts/hr/domain/wellknown.go), con sus identificadores y textos.
   const positionStatuses = [
-    { ID: wellKnown(11, 1), Name: 'Planificado', Description: 'Puesto previsto, sin abrir' },
-    { ID: wellKnown(11, 2), Name: 'Abierto', Description: 'Puesto abierto y sin titular' },
-    { ID: wellKnown(11, 3), Name: 'Cubierto', Description: 'Puesto con titular' },
-    { ID: wellKnown(11, 4), Name: 'Cerrado', Description: 'Puesto cerrado' },
+    { ID: '20000000-0000-0000-0001-000000000001', Name: 'Active', Description: 'Position is currently active and can be filled' },
+    { ID: '20000000-0000-0000-0001-000000000002', Name: 'Inactive', Description: 'Position is no longer in use' },
+    { ID: '20000000-0000-0000-0001-000000000003', Name: 'Vacant', Description: 'Position is active but currently not filled' },
+    { ID: '20000000-0000-0000-0001-000000000004', Name: 'Frozen', Description: 'Position is temporarily suspended (hiring freeze)' },
+    { ID: '20000000-0000-0000-0001-000000000005', Name: 'Pending Approval', Description: 'Position is awaiting approval to be activated' },
+    { ID: '20000000-0000-0000-0001-000000000006', Name: 'Budgeted', Description: 'Position is approved in budget but not yet created' },
   ];
+  const statusNamed = (name) => positionStatuses.find((s) => s.Name === name);
   const persons = [];
   const positions = [];
   POSITION_SPEC.forEach(([level, title, unitIndex], i) => {
     const id = kit.uuid();
-    const vacant = VACANT.has(i);
+    const unheld = VACANT.has(i);
+    const status = statusNamed(NOT_ACTIVE.get(i) ?? 'Active');
+    const vacant = unheld && status.Name === 'Active';
     let holder = '';
     const holders = [];
     const from = addDays('2019-01-07', kit.int(0, 2200));
-    if (!vacant) {
+    if (!unheld) {
       const given = GIVEN[(i * 5 + 3) % GIVEN.length];
       const s1 = SURNAME[(i * 7 + 1) % SURNAME.length];
       const s2 = SURNAME[(i * 11 + 5) % SURNAME.length];
@@ -748,7 +761,6 @@ function buildPositions(kit, orgs) {
       holders.push({ person: person.id, from: instant(from, 480) });
     }
     const type = positionTypes[titles.indexOf(title)];
-    const status = vacant ? positionStatuses[1] : positionStatuses[2];
     positions.push({
       id,
       unit: units[unitIndex].id,

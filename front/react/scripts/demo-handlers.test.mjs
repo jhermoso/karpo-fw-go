@@ -284,6 +284,28 @@ describe('bloqueos con motivo, aprobación (202) e historial', () => {
     expect(history.at(-1).byName).toBeTruthy();
   });
 
+  it('la retención va de 0 a 50 con dos decimales, como Go: PUT y POST', async () => {
+    const s = supplier();
+    const used = new Set(mock.data.suppliers.filter((x) => x.company === s.company).map((x) => x.supplier));
+    const free = mock.data.parties.filter((p) => p.kind === 'Organization' && !used.has(p.id));
+    expect(free.length).toBeGreaterThan(1);
+    const create = (party, rate) => ({ company: s.company, supplier: party.id, category: 'goods', withholdingRate: rate, paymentDays: 30 });
+    for (const rate of ['60', '15.555', '-1']) {
+      const put = await call('PUT', `/api/v1/suppliers/${s.id}`, { body: { withholdingRate: rate, version: s.version } });
+      expect(put.status, `PUT ${rate}`).toBe(400);
+      expect(put.body.errorCodes.withholdingRate, `PUT ${rate}`).toEqual(['range']);
+      const post = await call('POST', '/api/v1/suppliers', { body: create(free[0], rate) });
+      expect(post.status, `POST ${rate}`).toBe(400);
+      expect(post.body.errorCodes.withholdingRate, `POST ${rate}`).toEqual(['range']);
+    }
+    const put = await call('PUT', `/api/v1/suppliers/${s.id}`, { body: { withholdingRate: '50', version: s.version } });
+    expect(put.status).toBe(200);
+    expect(put.body.withholdingRate).toBe('50');
+    const post = await call('POST', '/api/v1/suppliers', { body: create(free[1], '7.5') });
+    expect(post.status).toBe(201);
+    expect(post.body.withholdingRate).toBe('7.5');
+  });
+
   it('cambiar `blocked` con PUT es 422: se usan las órdenes', async () => {
     const s = supplier();
     const res = await call('PUT', `/api/v1/suppliers/${s.id}`, { body: { blocked: true, version: s.version } });
@@ -337,8 +359,11 @@ describe('puestos, geografía, catálogos y organizaciones', () => {
     expect(res.body).toMatchObject({ total: 45, number: 2, size: 10, totalPages: 5 });
     expect(res.body.items).toHaveLength(10);
     const vacant = await call('GET', '/api/hr/positions?vacant=true&size=100');
-    expect(vacant.body.total).toBe(7);
+    expect(vacant.body.total).toBe(4);
     expect(vacant.body.items.every((p) => p.vacant)).toBe(true);
+    const budgeted = await call('GET', '/api/hr/positions?status=20000000-0000-0000-0001-000000000006&size=100');
+    expect(budgeted.body.total).toBe(2);
+    expect(budgeted.body.items.every((p) => p.statusName === 'Budgeted')).toBe(true);
     expect(root().typeTitle).toBe('Director/a General');
     expect(root().flags).toEqual({ Salaried: true, Exempt: true, FullTime: true, Temporary: false });
   });
@@ -545,8 +570,15 @@ describe('idioma de los catálogos (Accept-Language, M-8)', () => {
     expect((await call('GET', '/api/geography/boundaries?level=country&size=3', lang('en'))).body.items.every((b) => b.typeName === 'Country')).toBe(true);
 
     const statusesEn = (await call('GET', '/api/hr/catalogs/position-statuses', lang('en'))).body;
-    expect(statusesEn.map((s) => s.Name)).toEqual(['Planned', 'Open', 'Filled', 'Closed']);
-    expect((await call('GET', '/api/hr/catalogs/position-statuses', lang('es'))).body.map((s) => s.Name)).toEqual(['Planificado', 'Abierto', 'Cubierto', 'Cerrado']);
+    expect(statusesEn.map((s) => s.Name)).toEqual(['Active', 'Inactive', 'Vacant', 'Frozen', 'Pending Approval', 'Budgeted']);
+    expect((await call('GET', '/api/hr/catalogs/position-statuses', lang('es'))).body.map((s) => s.Name)).toEqual([
+      'Activo',
+      'Inactivo',
+      'Vacante',
+      'Congelado',
+      'Pendiente de aprobación',
+      'Presupuestado',
+    ]);
     expect((await call('GET', '/api/hr/catalogs/position-classes', lang('en'))).body.map((c) => c.Name)).toEqual(['Management', 'Middle management', 'Specialist']);
     const titlesEn = (await call('GET', '/api/hr/catalogs/position-types', lang('en'))).body;
     expect(titlesEn[0]).toMatchObject({ Title: 'General Manager', Description: 'General Manager position' });

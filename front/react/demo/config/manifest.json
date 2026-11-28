@@ -292,7 +292,8 @@
         "serverSortFields": ["paymentDays"],
         "grid": {
           "columns": [
-            { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name" }
+            { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name" },
+            { "field": "withholdingRate", "type": "decimal", "format": "0.00" }
           ]
         },
         "form": {
@@ -300,7 +301,8 @@
             {
               "id": "main",
               "fields": [
-                { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name", "lookupFilter": { "role": "10000000-0000-0000-0001-000000000003" } }
+                { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name", "lookupFilter": { "role": "10000000-0000-0000-0001-000000000003" } },
+                { "field": "withholdingRate", "type": "decimal", "format": "0.00", "min": 0, "max": 50 }
               ]
             }
           ]
@@ -310,7 +312,8 @@
             {
               "id": "main",
               "fields": [
-                { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name" }
+                { "field": "supplier", "type": "lookup", "lookupEntity": "party", "lookupValueField": "id", "lookupDisplayField": "name" },
+                { "field": "withholdingRate", "type": "decimal", "format": "0.00", "min": 0, "max": 50 }
               ]
             }
           ]

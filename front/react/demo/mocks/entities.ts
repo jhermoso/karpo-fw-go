@@ -772,7 +772,7 @@ function supplierFields(source: Record<string, unknown>, v: Validation) {
   const category = str(source.category);
   v.require(SUPPLIER_CATEGORIES.includes(category), 'category', 'enum', SUPPLIER_CATEGORIES.join(', '));
   const rate = amount(source.withholdingRate, '0');
-  v.require(isDecimal(rate) && Number(rate) >= 0 && Number(rate) <= 100, 'withholdingRate', 'range', 'from 0 to 100');
+  v.require(/^\d+(\.\d{1,2})?$/.test(rate) && Number(rate) <= 50, 'withholdingRate', 'range', 'from 0 to 50, with two decimals');
   const days = source.paymentDays === undefined || source.paymentDays === '' ? 0 : Number(source.paymentDays);
   v.require(Number.isInteger(days) && days >= 0 && days <= 365, 'paymentDays', 'range', 'from 0 to 365 days');
   const iban = str(source.iban).replace(/\s+/g, '').toUpperCase();

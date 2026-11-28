@@ -24,6 +24,7 @@ import { ROLE, generateDataset } from '../demo/data/dataset.mjs';
 
 const RELATIONSHIP_ROLLUP = '10000000-0000-0000-0002-000000000005';
 const RELATIONSHIP_EMPLOYMENT = '10000000-0000-0000-0002-000000000001';
+const ACTIVE_POSITION_STATUS = '20000000-0000-0000-0001-000000000001';
 
 /** Contraseña nueva aleatoria que cumple la política de Go (12 a 128 caracteres). */
 export function randomPassword() {
@@ -331,7 +332,9 @@ export async function seed(options) {
     if (!map.has(p.unit)) return { skip: 'la unidad no se creó', label: p.typeTitle };
     const type = typeFor(p.typeTitle);
     if (!type) return { skip: 'el catálogo de tipos de puesto está vacío', label: p.typeTitle };
-    const res = await client.expect('POST', '/api/hr/positions', { body: { unit: mapped(p.unit), type, salaried: p.flags.Salaried, exempt: p.flags.Exempt, fullTime: p.flags.FullTime, temporary: p.flags.Temporary } });
+    // Go crea el puesto `Active` salvo que el alta diga otro estado (sólo admite Budgeted o Pending Approval).
+    const status = p.status === ACTIVE_POSITION_STATUS ? {} : { status: p.status };
+    const res = await client.expect('POST', '/api/hr/positions', { body: { unit: mapped(p.unit), type, ...status, salaried: p.flags.Salaried, exempt: p.flags.Exempt, fullTime: p.flags.FullTime, temporary: p.flags.Temporary } });
     map.set(p.id, res.body.id);
     if (p.reportsTo) {
       if (!map.has(p.reportsTo)) throw new SeedError('el puesto superior no se creó');

@@ -11,7 +11,7 @@
 // literal corto («Sede», «Tipo») dentro de un dato en español («Recepción (Sede Central)») no es una fuga.
 //
 // Además, afirmaciones concretas: la leyenda del mapa no dice «instalaciones», las insignias del organigrama
-// son Filled, Open, Planned o Closed y las cabeceras de `/product` están en inglés.
+// son los seis estados de Go en inglés (Active, Budgeted…) y las cabeceras de `/product` están en inglés.
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from 'playwright-core';
@@ -273,7 +273,7 @@ e2eSuite('inglés: ningún literal español de Go', ({ open }) => {
   });
 
   for (const layout of ['list', 'diagram'] as const) {
-    it(`las insignias del organigrama (${layout}) son Filled, Open, Planned o Closed`, async () => {
+    it(`las insignias del organigrama (${layout}) son los estados de Go en inglés`, async () => {
       const { page } = await open({
         lng: 'en',
         path: `/position?view=tree&layout=${layout}`,
@@ -281,13 +281,13 @@ e2eSuite('inglés: ningún literal español de Go', ({ open }) => {
       });
       const badges = page.locator('section[data-kx-view="tree"] [data-kx-part="badge"]');
       await poll(() => badges.count()).toBeGreaterThan(3);
-      // En el listado sólo se ven las ramas desplegadas; se abren para ver más insignias.
+      // En el listado sólo se ven las ramas desplegadas; se abren todas, nivel a nivel, para ver más insignias
+      // (los puestos sin activar de la demo están en el último nivel).
       if (layout === 'list') {
-        for (const item of await page.getByRole('treeitem').all()) {
-          if ((await item.getAttribute('aria-expanded')) === 'false') {
-            await item.focus();
-            await page.keyboard.press('ArrowRight');
-          }
+        const folded = page.locator('[role="treeitem"][aria-expanded="false"]');
+        for (let pass = 0; pass < 60 && (await folded.count()) > 0; pass += 1) {
+          await folded.first().focus();
+          await page.keyboard.press('ArrowRight');
         }
       } else {
         // En el diagrama, las ramas plegadas se abren con su botón «Expand the branch of …».
@@ -297,10 +297,10 @@ e2eSuite('inglés: ningún literal español de Go', ({ open }) => {
       }
       const texts = (await badges.allInnerTexts()).map((text) => text.trim()).filter(Boolean);
       expect(texts.length).toBeGreaterThan(3);
-      const allowed = new Set(['Filled', 'Open', 'Planned', 'Closed']);
-      expect(texts.filter((text) => !allowed.has(text)), 'insignias fuera de Filled|Open|Planned|Closed').toEqual([]);
+      const allowed = new Set(['Active', 'Inactive', 'Vacant', 'Frozen', 'Pending approval', 'Budgeted']);
+      expect(texts.filter((text) => !allowed.has(text)), 'insignias fuera de los seis estados de Go').toEqual([]);
       expect(new Set(texts).size, 'al menos dos estados distintos a la vista').toBeGreaterThanOrEqual(2);
-      for (const spanish of ['Cubierto', 'Abierto', 'Planificado', 'Cerrado']) expect(texts).not.toContain(spanish);
+      for (const spanish of ['Activo', 'Inactivo', 'Vacante', 'Congelado', 'Pendiente de aprobación', 'Presupuestado']) expect(texts).not.toContain(spanish);
     });
   }
 

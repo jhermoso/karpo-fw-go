@@ -29,6 +29,7 @@ import {
   type Dimensions,
   type Position,
 } from './keyboard';
+import { rowLabelOf } from '../fields/record-label';
 import { readField, useGridModel } from './model';
 import { useFitColumns } from './use-fit-columns';
 import { copyText, editsOfPlan, fillEdits, isSingleValue, planPaste, type PastePlan } from './paste';
@@ -367,14 +368,7 @@ export function GridView({ config, route, navigate: navigateProp, onStatus, stor
     [fieldMessage, tError],
   );
 
-  const rowLabel = useCallback(
-    (row: Row | undefined) => {
-      if (!row) return '';
-      const value = readField(row, config.displayField) ?? row.name ?? row.id;
-      return value === null || value === undefined ? '' : String(value);
-    },
-    [config.displayField],
-  );
+  const rowLabel = useCallback((row: Row | undefined) => rowLabelOf(row, config), [config]);
 
   const errorText = useCallback(
     (error: unknown): string => {

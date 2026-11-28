@@ -11,6 +11,7 @@ import { useSession, useSessionActions } from '../auth';
 import { humanize, evaluateRule, useText } from '../config';
 import { HelpContext, queryKeys, type CommandDef, type EntityConfig, type Row, type ThemeMode } from '../contracts';
 import { useCommandRunner } from '../detail/commands';
+import { recordLabelOr } from '../fields/record-label';
 import { useLocale } from '../i18n';
 import { useTheme } from '../theme';
 import { Icon, ShortcutKeys } from '../ui';
@@ -211,7 +212,7 @@ function selectionItems(
   if (rows.length === 0) return [];
   const out: PaletteItem[] = [];
   const entityName = resolve(config.name);
-  const hint = rows.length === 1 ? String(rows[0]?.[config.displayField] ?? rows[0]?.id ?? '') : t('palette.selected', { n: rows.length });
+  const hint = rows.length === 1 ? recordLabelOr(rows[0], config, String(rows[0]?.id ?? '')) : t('palette.selected', { n: rows.length });
   for (const cmd of config.commands) {
     if (!cmd.surfaces.includes('row') && !cmd.surfaces.includes('detail-header')) continue;
     if ((cmd.kind === 'http' || cmd.kind === 'delete' || cmd.kind === 'edit') && !canWriteEntity(config, session)) continue;

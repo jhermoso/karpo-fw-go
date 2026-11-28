@@ -4,6 +4,7 @@ import * as z from 'zod/mini';
 import type { FieldDef, FieldKind, Row } from '../contracts';
 import type { FieldDefExt } from '../config';
 import { getFieldType } from '../fields';
+import { getIn } from '../fields/record-label';
 import { isEmpty, sameValue } from '../fields/values';
 
 export type FormMode = 'read' | 'edit' | 'create';
@@ -13,14 +14,7 @@ export function fieldKey(field: string): string {
   return field.replaceAll('.', '__');
 }
 
-export function getIn(source: unknown, path: string): unknown {
-  let current: unknown = source;
-  for (const part of path.split('.')) {
-    if (typeof current !== 'object' || current === null) return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
-}
+export { getIn };
 
 /** Copia de `source` con `value` puesto en `path` (los tramos intermedios se clonan, no se mutan). */
 export function setIn(source: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {

@@ -44,7 +44,7 @@ export const COMPAT: readonly ScopeTable[] = [
       ['presentation', 'supported', 'Extensión de la superposición: `panel` (por omisión) o `page`.'],
       ['permissions', 'supported', 'Extensión del manifiesto o la superposición: `{read, write}` con permisos `Contexto.Recurso.Acción`.'],
       ['primaryKey', 'supported', 'Por omisión `id`.'],
-      ['displayField', 'supported', 'Por omisión, la primera columna de texto o `primaryKey`.'],
+      ['displayField', 'supported', 'Por omisión, la primera columna de texto (antes de heredar opciones) o `primaryKey`. En la ficha, la fila, la paleta y las relaciones, si es un lookup se muestra su etiqueta resuelta.'],
       ['companyScoped', 'supported', '`false`: sin filtro de empresa.'],
       ['suppressCompanyColumn', 'ignored', 'React no inyecta una columna «Empresa»; el ámbito va en `X-Organization-Scope`.'],
       ['createViewType', 'ignored', 'No hay vistas a medida de alta; el alta usa el formulario.'],

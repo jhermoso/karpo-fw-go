@@ -485,12 +485,19 @@
         "typeTitle": "Puesto",
         "unit": "Unidad",
         "holder": "Titular",
-        "statusName": "Estado",
+        "status": "Estado",
         "vacant": "Vacante",
         "reportsTo": "Depende de",
         "plannedFrom": "Previsto desde"
       },
-      "status": { "planned": "Planificado", "open": "Abierto", "filled": "Cubierto", "closed": "Cerrado" },
+      "status": {
+        "active": "Activo",
+        "inactive": "Inactivo",
+        "vacant": "Vacante",
+        "frozen": "Congelado",
+        "pendingApproval": "Pendiente de aprobación",
+        "budgeted": "Presupuestado"
+      },
       "filters": { "vacant": "Sólo vacantes", "status": "Estado" },
       "sections": { "main": "Puesto" },
       "actions": { "view": "Ver detalle" },

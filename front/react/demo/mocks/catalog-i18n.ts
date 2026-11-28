@@ -65,16 +65,22 @@ entry('Comunidad autónoma', 'Comunidad autónoma', 'Autonomous community');
 entry('Provincia o isla', 'Provincia o isla', 'Province or island');
 entry('Municipio', 'Municipio', 'Municipality');
 
-// Estados y clases de puesto (en español en el conjunto de datos). Sólo se traducen en el catálogo: el campo
-// `statusName` de los puestos es la clave del `badgeMap` y se queda como viene; su texto sale de la configuración.
-entry('Planificado', 'Planificado', 'Planned');
-entry('Abierto', 'Abierto', 'Open');
-entry('Cubierto', 'Cubierto', 'Filled');
-entry('Cerrado', 'Cerrado', 'Closed');
-entry('Puesto previsto, sin abrir', 'Puesto previsto, sin abrir', 'Planned position, not yet opened');
-entry('Puesto abierto y sin titular', 'Puesto abierto y sin titular', 'Open position without a holder');
-entry('Puesto con titular', 'Puesto con titular', 'Position with a holder');
-entry('Puesto cerrado', 'Puesto cerrado', 'Closed position');
+// Estados de puesto: los seis de Go, en inglés como Go (contexts/hr/domain/wellknown.go). Sólo se traducen en
+// el catálogo: la insignia y el filtro de los puestos van sobre `status` (el identificador) y su texto sale de
+// la configuración.
+entry('Active', 'Activo', 'Active');
+entry('Inactive', 'Inactivo', 'Inactive');
+entry('Vacant', 'Vacante', 'Vacant');
+entry('Frozen', 'Congelado', 'Frozen');
+entry('Pending Approval', 'Pendiente de aprobación', 'Pending Approval');
+entry('Budgeted', 'Presupuestado', 'Budgeted');
+entry('Position is currently active and can be filled', 'Puesto activo que se puede cubrir', 'Position is currently active and can be filled');
+entry('Position is no longer in use', 'Puesto que ya no se usa', 'Position is no longer in use');
+entry('Position is active but currently not filled', 'Puesto activo sin titular', 'Position is active but currently not filled');
+entry('Position is temporarily suspended (hiring freeze)', 'Puesto suspendido temporalmente (congelación de contratación)', 'Position is temporarily suspended (hiring freeze)');
+entry('Position is awaiting approval to be activated', 'Puesto pendiente de aprobación para activarse', 'Position is awaiting approval to be activated');
+entry('Position is approved in budget but not yet created', 'Puesto aprobado en el presupuesto, aún sin crear', 'Position is approved in budget but not yet created');
+// Clases de puesto (en español en el conjunto de datos).
 entry('Dirección', 'Dirección', 'Management');
 entry('Mando intermedio', 'Mando intermedio', 'Middle management');
 entry('Técnico', 'Técnico', 'Specialist');

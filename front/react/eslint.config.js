@@ -51,6 +51,8 @@ export default defineConfig([
     'demo/public/**',
     'node_modules/**',
     '.karpo-local/**',
+    '.stryker-tmp/**',
+    'reports/**',
   ]),
   js.configs.recommended,
   tseslint.configs.recommended,

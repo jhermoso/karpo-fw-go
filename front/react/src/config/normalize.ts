@@ -19,6 +19,7 @@ import type {
 } from '../contracts';
 import { checkKeys } from './compat';
 import { entityIconWarnings } from './icons';
+import { inheritChoices } from './inherit-options';
 import { mergeOverlay } from './merge';
 import { validateEntityShape } from './schema';
 import { knownServerSort } from './sort';
@@ -1339,6 +1340,10 @@ export function normalizeEntityConfig(
 
   if (form && form.sections.length > 0) inheritFromForm(detailSections, form.sections, ctx);
 
+  // Herencia de opciones: la reserva de `displayField` se fija antes, con las columnas tal como llegan.
+  const textFallback = columns.find((c) => c.kind === 'text')?.field;
+  for (const h of inheritChoices(detailSections, columns, form?.sections)) warn(ctx, h.path, h.message, 'info');
+
   // Edición de las columnas: sale del formulario (o del detalle) salvo que la columna lo diga.
   const formFields = new Map<string, FieldDefExt>();
   const detailFields = new Map<string, FieldDefExt>();
@@ -1369,7 +1374,7 @@ export function normalizeEntityConfig(
   const commands = buildCommands(raw, editable, ctx);
   const displayField =
     asStr(raw.displayField) ??
-    columns.find((c) => c.kind === 'text')?.field ??
+    textFallback ??
     asStr(raw.primaryKey) ??
     'id';
   const { views, defaultView } = buildViews(raw, displayField, ctx);

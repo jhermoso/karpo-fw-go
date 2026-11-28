@@ -148,12 +148,29 @@ describe('contenido', () => {
     expect(Math.max(...depths)).toBe(5);
     expect([1, 2, 3, 4, 5].map((d) => depths.filter((x) => x === d).length)).toEqual([1, 4, 10, 14, 16]);
     const parties = new Map(ds.parties.map((p) => [p.id, p]));
+    const active = ds.positionStatuses.find((st) => st.Name === 'Active');
     for (const p of ds.positions) {
-      expect(p.vacant).toBe(p.holder === '');
+      // En Go sólo es vacante un puesto activo sin titular.
+      expect(p.vacant).toBe(p.holder === '' && p.status === active.ID);
+      if (p.holder) expect(p.status).toBe(active.ID);
       if (p.holder) expect(parties.get(p.holder).kind).toBe('Person');
       expect(p.lines).toHaveLength(p.reportsTo === '' ? 0 : 1);
     }
-    expect(ds.positions.filter((p) => p.vacant)).toHaveLength(7);
+    expect(ds.positions.filter((p) => p.vacant)).toHaveLength(4);
+  });
+
+  it('puestos: los seis estados de Go; dos Budgeted y uno Pending Approval, sin titular ni vacantes', () => {
+    expect(ds.positionStatuses.map((st) => st.Name)).toEqual(['Active', 'Inactive', 'Vacant', 'Frozen', 'Pending Approval', 'Budgeted']);
+    const named = (name) => ds.positions.filter((p) => p.statusName === name);
+    const notActive = [...named('Budgeted'), ...named('Pending Approval')];
+    expect(named('Budgeted')).toHaveLength(2);
+    expect(named('Pending Approval')).toHaveLength(1);
+    expect(named('Active')).toHaveLength(ds.positions.length - 3);
+    for (const p of notActive) {
+      expect(p.holder).toBe('');
+      expect(p.vacant).toBe(false);
+      expect(p.status).toBe(ds.positionStatuses.find((st) => st.Name === p.statusName).ID);
+    }
   });
 });
 

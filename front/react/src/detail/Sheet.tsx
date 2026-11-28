@@ -8,7 +8,8 @@ import { describeApiError, isApiError, splitFieldErrors, useEntityApi, type ApiE
 import { useSession } from '../auth';
 import { asExt, evaluateRule, useText } from '../config';
 import type { CommandDef, FieldDef, Row, SectionDef } from '../contracts';
-import { useFieldErrorMessage } from '../fields/hooks';
+import { useFieldErrorMessage, useRecordLabel } from '../fields/hooks';
+import { titleOf } from '../fields/record-label';
 import { sameValue } from '../fields/values';
 import { ConfirmDialog, Feedback, ShortcutScope, useShortcut, useToast } from '../ui';
 import { canWriteEntity } from '../shell/menu';
@@ -20,7 +21,6 @@ import {
   buildPatch,
   changedFields,
   fieldKey,
-  getIn,
   initialValues,
   isWritable,
   setIn,
@@ -90,6 +90,7 @@ export function Sheet(props: SheetProps) {
   const session = useSession();
   const toast = useToast();
   const fieldMessage = useFieldErrorMessage();
+  const recordState = useRecordLabel(row, config);
   const uid = useId();
   const titleId = `${uid}-title`;
 
@@ -467,7 +468,7 @@ export function Sheet(props: SheetProps) {
     mode === 'create'
       ? (ext.form?.createTitle ? resolve(ext.form.createTitle) : '') || t('detail:header.new', { name: resolve(config.name) })
       : row
-        ? String(getIn(row, config.displayField) ?? row.id)
+        ? titleOf(row, resolve(config.name), recordState)
         : '';
 
   const reasonNote = props.mode === 'edit' && mode === 'read' && editBlocked ? editBlocked : undefined;

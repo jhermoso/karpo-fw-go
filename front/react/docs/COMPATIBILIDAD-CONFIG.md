@@ -115,6 +115,27 @@ o `help` los hereda del campo homónimo (mismo `field`) de `form`, y se avisa co
 («el campo `type` hereda `hint` de `form`», en `detail.sections[0].fields[1]`). Lo que el detalle ya trae no
 se toca. (Ninguna clave del JSON da hoy `help` a un campo; se hereda si el campo normalizado lo trae.)
 
+### Herencia de opciones
+
+Las configuraciones de Go declaran la lista cerrada de un campo (`type: "select"` con `options`) sólo en
+`form`; el detalle y la columna del mismo campo llegan como `text`, y se veía el valor crudo
+(`fixed-asset`) en vez de su etiqueta («Inmovilizado (21x)»). Al normalizar (`src/config/inherit-options.ts`):
+
+- Un campo de `detail` o una columna de `grid` que es `text`, sin `options` propias y sin lookup, hereda
+  `kind` y `options` (copiadas, con su `tone` e `icon`) del homónimo **cerrado**: `select` o `multiselect`,
+  con `options` no vacías y sin lookup.
+- La fuente del detalle es `form`. La de la columna es `form` y, si `form` no tiene el campo, el detalle
+  ya heredado. Si un `field` se repite en la fuente, gana el primero (como en las pistas).
+- No cambia nada más: ni `editable` ni la etiqueta. La columna toma `select` o `multiselect`, nunca `badge`.
+  Una columna heredada y editable se edita en línea con selector, y el pegado acepta el valor o la etiqueta.
+- Cada herencia se avisa con `info`: «el campo `category` hereda el tipo `select` y sus opciones de
+  `form`», en `detail.sections[0].fields[1]` o en `grid.columns[1]`.
+- La reserva de `displayField` (la primera columna de texto) se calcula **antes** de heredar: una entidad
+  sin `displayField` explícito no cambia de campo visible.
+
+En la demo heredan `supplier.category` y `asset.class` (columna y detalle). Si Go añade un valor a la
+lista, se verá crudo y no pasará la validación al editar.
+
 ## Prioridad de columna y ajuste al ancho (`priority`, ronda 3)
 
 `grid.columns[].priority` es una extensión opcional de Karpo React (la configuración de Angular la
@@ -223,7 +244,7 @@ omisión. Detalle en `docs/notas/T1.md`.
 | `presentation` | soportada | Extensión de la superposición: `panel` (por omisión) o `page`. |
 | `permissions` | soportada | Extensión del manifiesto o la superposición: `{read, write}` con permisos `Contexto.Recurso.Acción`. |
 | `primaryKey` | soportada | Por omisión `id`. |
-| `displayField` | soportada | Por omisión, la primera columna de texto o `primaryKey`. |
+| `displayField` | soportada | Por omisión, la primera columna de texto (antes de heredar opciones) o `primaryKey`. En la ficha, la fila, la paleta y las relaciones, si es un lookup se muestra su etiqueta resuelta. |
 | `companyScoped` | soportada | `false`: sin filtro de empresa. |
 | `suppressCompanyColumn` | ignorada | React no inyecta una columna «Empresa»; el ámbito va en `X-Organization-Scope`. |
 | `createViewType` | ignorada | No hay vistas a medida de alta; el alta usa el formulario. |

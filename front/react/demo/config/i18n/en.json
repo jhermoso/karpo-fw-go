@@ -498,12 +498,19 @@
         "typeTitle": "Position",
         "unit": "Unit",
         "holder": "Holder",
-        "statusName": "Status",
+        "status": "Status",
         "vacant": "Vacant",
         "reportsTo": "Reports to",
         "plannedFrom": "Planned from"
       },
-      "status": { "planned": "Planned", "open": "Open", "filled": "Filled", "closed": "Closed" },
+      "status": {
+        "active": "Active",
+        "inactive": "Inactive",
+        "vacant": "Vacant",
+        "frozen": "Frozen",
+        "pendingApproval": "Pending approval",
+        "budgeted": "Budgeted"
+      },
       "filters": { "vacant": "Vacant only", "status": "Status" },
       "sections": { "main": "Position" },
       "actions": { "view": "View details" },

@@ -1,9 +1,10 @@
 // Ganchos de los campos: idioma y textos, etiqueta resuelta de un lookup y mensajes de validación.
 import { useCallback, useContext, useEffect, useState } from 'react';
-import { ApiContext, ManifestContext, type FieldDef, type Text } from '../contracts';
+import { ApiContext, ManifestContext, type EntityConfig, type FieldDef, type Row, type Text } from '../contracts';
 import { resolveText, translateWith } from '../config/text';
 import { useUiI18n, type Translate } from '../ui/i18n';
 import { cachedLookupLabel, resolveLookupLabel } from './lookup-cache';
+import { lookupArgsOf, recordLabelState } from './record-label';
 import { isEmpty } from './values';
 
 export interface FieldText {
@@ -82,4 +83,10 @@ export function useLookupLabel(def: FieldDef, value: unknown): LookupLabelState 
   const label = known ?? resolved?.label;
   const loading = Boolean(api && id && label === undefined && !resolved);
   return { label, loading };
+}
+
+/** Etiqueta del registro, resolviendo el lookup del displayField. Siempre se llama, sin condiciones. */
+export function useRecordLabel(row: Row | undefined, config: EntityConfig): LookupLabelState {
+  const { def, value } = lookupArgsOf(row, config);
+  return recordLabelState(row, config, useLookupLabel(def, value));
 }
