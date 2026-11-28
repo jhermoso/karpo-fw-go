@@ -16,17 +16,10 @@ package integration
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"os"
 	"testing"
 	"time"
-
-	_ "github.com/go-sql-driver/mysql"
-	_ "github.com/jackc/pgx/v5/stdlib"
-	_ "github.com/microsoft/go-mssqldb"
-	_ "github.com/sijms/go-ora/v2"
 
 	parties "github.com/jhermoso/karpo-fw-go/examples/parties/domain"
 	"github.com/jhermoso/karpo-fw-go/examples/parties/infrastructure"
@@ -36,87 +29,38 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain/vocab"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/hotswap"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo"
-	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/mysql"
-	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/oracle"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/postgres"
 	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/sqlconformance"
-	"github.com/jhermoso/karpo-fw-go/pkg/persistence/sqlrepo/sqlserver"
+	"github.com/jhermoso/karpo-fw-go/pkg/testing/enginetest"
 )
-
-type engine struct {
-	name    string
-	env     string
-	driver  string
-	dialect sqlrepo.Dialect
-}
-
-var engines = []engine{
-	{"postgres", "KARPO_PG_DSN", "pgx", postgres.New()},
-	// Supabase es PostgreSQL con sus extensiones, roles y esquemas propios: el destino de producción
-	// posible (despliegue en PostgreSQL o Supabase). Mismo dialecto, otra imagen.
-	{"supabase", "KARPO_SUPABASE_DSN", "pgx", postgres.New()},
-	{"sqlserver", "KARPO_MSSQL_DSN", "sqlserver", sqlserver.New()},
-	{"oracle", "KARPO_ORACLE_DSN", "oracle", oracle.New()},
-	// RAW(16) en el orden de bytes del Guid de .NET, para compartir tablas con los servicios de Karpo C#.
-	{"oracle-dotnet-guids", "KARPO_ORACLE_DSN", "oracle", oracle.New(oracle.WithDotNetGUIDs())},
-	{"mysql", "KARPO_MYSQL_DSN", "mysql", mysql.New()},
-}
-
-func open(t *testing.T, e engine) *sqlrepo.DB {
-	t.Helper()
-	return openWith(t, e, nil)
-}
-
-// openWith abre el motor con la cadena de conexión ajustada por adjust (si no es nil).
-func openWith(t *testing.T, e engine, adjust func(string) string) *sqlrepo.DB {
-	t.Helper()
-	dsn := os.Getenv(e.env)
-	if dsn == "" {
-		t.Skipf("%s not set", e.env)
-	}
-	if adjust != nil {
-		dsn = adjust(dsn)
-	}
-	raw, err := sql.Open(e.driver, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = raw.Close() })
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	if err := raw.PingContext(ctx); err != nil {
-		t.Fatalf("%s unreachable: %v", e.name, err)
-	}
-	return sqlrepo.New(raw, e.dialect)
-}
 
 // TestConformance demuestra que cada motor cumple el contrato domain.Repository, incluida la
 // equivalencia entre cada especificación ejecutada en SQL y su evaluación en memoria.
 func TestConformance(t *testing.T) {
-	for _, e := range engines {
-		t.Run(e.name, func(t *testing.T) {
-			sqlconformance.Run(t, open(t, e))
+	for _, e := range enginetest.Engines() {
+		t.Run(e.Name, func(t *testing.T) {
+			sqlconformance.Run(t, enginetest.Open(t, e))
 		})
 	}
 }
 
 // TestAuditLog comprueba el registro de auditoría SQL en cada motor.
 func TestAuditLog(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunAuditLog(t, open(t, e)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunAuditLog(t, enginetest.Open(t, e)) })
 	}
 }
 
 // TestMigrations comprueba el migrador de esquema en cada motor.
 func TestMigrations(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunMigrations(t, open(t, e)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunMigrations(t, enginetest.Open(t, e)) })
 	}
 }
 
@@ -125,54 +69,54 @@ func TestMigrations(t *testing.T) {
 // columna de texto a decimal. Como cambia tipos de columna en el mismo proceso, PostgreSQL se abre
 // como el proceso que migra: sin caché de sentencias (postgres.WithoutStatementCache).
 func TestDecimals(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
 		var adjust func(string) string
-		if e.dialect.Name() == "postgres" { // también Supabase
+		if e.Dialect.Name() == "postgres" { // también Supabase
 			adjust = postgres.WithoutStatementCache
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunDecimals(t, openWith(t, e, adjust)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunDecimals(t, enginetest.OpenWith(t, e, adjust)) })
 	}
 }
 
 // TestStrings comprueba en cada motor que una columna {str:N} admite N caracteres no ASCII.
 func TestStrings(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunStrings(t, open(t, e)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunStrings(t, enginetest.Open(t, e)) })
 	}
 }
 
 // TestInbox comprueba el inbox SQL en cada motor.
 func TestInbox(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunInbox(t, open(t, e)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunInbox(t, enginetest.Open(t, e)) })
 	}
 }
 
 // TestUniqueIndexes comprueba en cada motor el índice único de una columna anulable (varios NULL,
 // filtrado en SQL Server), el reconocimiento de su choque y el Check de una migración.
 func TestUniqueIndexes(t *testing.T) {
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		t.Run(e.name, func(t *testing.T) { sqlconformance.RunUniqueIndexes(t, open(t, e)) })
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunUniqueIndexes(t, enginetest.Open(t, e)) })
 	}
 }
 
 // TestParties ejecuta el mapeo de Parties (tabla hija, especificación COUNT propia) en cada motor.
 func TestParties(t *testing.T) {
-	for _, e := range engines {
-		t.Run(e.name, func(t *testing.T) {
-			db := open(t, e)
+	for _, e := range enginetest.Engines() {
+		t.Run(e.Name, func(t *testing.T) {
+			db := enginetest.Open(t, e)
 			ctx := context.Background()
 			resetParties(t, db)
 			repo := sqlrepo.MustRepository(db, infrastructure.PartyMapping())
@@ -224,14 +168,14 @@ func TestParties(t *testing.T) {
 func TestHotSwapAcrossEngines(t *testing.T) {
 	ctx := context.Background()
 	var dbs, checks []*sqlrepo.DB // backends del cambio (cerrados al retirarlos) y pools de inspección
-	for _, e := range engines {
-		if e.name == "oracle-dotnet-guids" {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
 			continue
 		}
-		db := open(t, e)
+		db := enginetest.Open(t, e)
 		resetParties(t, db)
 		dbs = append(dbs, db)
-		checks = append(checks, open(t, e))
+		checks = append(checks, enginetest.Open(t, e))
 	}
 
 	sw := hotswap.New(dbs[0])
@@ -284,7 +228,7 @@ func TestHotSwapAcrossEngines(t *testing.T) {
 func resetParties(t *testing.T, db *sqlrepo.DB) {
 	t.Helper()
 	ctx := context.Background()
-	dropPartiesTables(ctx, db)
+	dropExampleTables(ctx, db)
 	m, err := infrastructure.Migrator(db)
 	if err != nil {
 		t.Fatal(err)
@@ -300,9 +244,13 @@ func resetParties(t *testing.T, db *sqlrepo.DB) {
 	}
 }
 
-// dropPartiesTables borra las tablas tanto del ejemplo del framework como del contexto Parties
-// (comparten nombres en las bases de datos de integración), primero las hijas.
-func dropPartiesTables(ctx context.Context, db *sqlrepo.DB) {
+// dropExampleTables borra las tablas del ejemplo Parties del framework, primero las hijas. Mientras
+// el framework y el ERP compartan repositorio comparten también las bases de integración, y las
+// tablas del contexto Parties del ERP apuntan a parties: por eso la lista lleva también las suyas.
+// Tras la separación se reduce a las del ejemplo (docs/plan/SEPARACION-FW-ERP.md, §7). El ERP
+// tiene su propia lista en dropPartiesTables. Mientras compartan repositorio, una tabla nueva de
+// Parties se añade en las dos listas.
+func dropExampleTables(ctx context.Context, db *sqlrepo.DB) {
 	for _, t := range []string{"internal_org_approval_action", "internal_organization_code_pattern", "internal_organization_profile", "party_idempotency_keys", "party_data_protection_consents", "party_relationships", "party_roles", "party_contacts", "party_identifications", "party_affiliations", "party_facility_roles", "facility_role_types", "parties_inbox",
 		"party_data_quality_issues",
 		"party_classifications", "parties", "relationship_types", "role_types", "country_document_rules", "document_types",
