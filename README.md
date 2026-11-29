@@ -1,6 +1,6 @@
 # Karpo.Fw.Go
 
-[![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](LICENSE)
+[![License: GPL v2 or later](https://img.shields.io/badge/License-GPL%20v2%2B-blue.svg)](LICENSE)
 [![Go Report Card](https://goreportcard.com/badge/github.com/jhermoso/karpo-fw-go)](https://goreportcard.com/report/github.com/jhermoso/karpo-fw-go)
 
 Framework base en Go para la plataforma **Karpo**: traducción idiomática del framework C#
@@ -163,4 +163,4 @@ ajeno, y `pkg/testing/archtest` lo vigila.
 
 ## 📄 Licencia
 
-**GNU General Public License v2.0** (GPL-2.0). Consulta [LICENSE](LICENSE).
+**GNU General Public License v2.0 o posterior** (`SPDX-License-Identifier: GPL-2.0-or-later`). Puedes redistribuirlo y modificarlo bajo los términos de la versión 2 de la licencia o, a tu elección, de cualquier versión posterior publicada por la Free Software Foundation. El texto de la versión 2 está en [LICENSE](LICENSE); se elige «o posterior» para admitir dependencias con licencia Apache-2.0, como en Karpo C#.
