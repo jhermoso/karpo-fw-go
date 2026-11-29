@@ -1,7 +1,7 @@
 # Casos de guard.ps1: lo que debe pasar y lo que no. Uso, desde la raíz del repositorio:
 #   pwsh -NoProfile -File .claude/hooks/guard.tests.ps1
 # Sale con 1 si algún caso no da lo esperado. Los casos de la historia antigua sólo corren en un
-# checkout que la tenga (el de C:\Git\Paranoia\Karpo.Fw.Go); en otro salen como «omitido».
+# checkout que la tenga (el de C:/Git/Paranoia/karpo-fw-go-antiguo); en otro salen como «omitido».
 
 $ErrorActionPreference = 'Stop'
 $root = (git rev-parse --show-toplevel) -replace '\\', '/'
@@ -12,7 +12,7 @@ $sha = [System.Security.Cryptography.SHA256]::Create()
 $env:KARPO_GUARD_EXTRA_HASHES = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes('zanahoria')) | ForEach-Object { $_.ToString('x2') })
 
 function Test-Ancestor([string]$rev) { git merge-base --is-ancestor $rev origin/main 2>$null; return $LASTEXITCODE -eq 0 }
-$oldCommit = 'f605e6e'
+$oldCommit = 'c9e5026'
 # Un mensaje de commit en fichero, para «git commit -F».
 $env:KARPO_GUARD_MSG = Join-Path ([IO.Path]::GetTempPath()) 'karpo-guard-msg.txt'
 [IO.File]::WriteAllText($env:KARPO_GUARD_MSG, "docs: viene de Zanahoria`n")
@@ -31,7 +31,6 @@ $cases = @(
     @{ n = 'commit sin hooks'; c = (ShC 'git commit --no-verify -m x'); want = 'deny' }
     @{ n = 'mensaje que cita --no-verify'; c = (ShC 'git commit -m "el hook prohíbe --no-verify"'); want = 'allow' }
     @{ n = 'grep que busca --no-verify'; c = (ShC 'grep -rn -- "--no-verify" .claude'); want = 'allow' }
-    @{ n = 'arreglar el pushurl'; c = (ShC 'git remote set-url --push origin https://github.com/jhermoso/karpo-fw-go.git'); want = 'deny' }
     @{ n = 'push a main'; c = (ShC 'git push https://github.com/jhermoso/karpo-fw-go.git HEAD:main'); want = 'deny' }
     @{ n = 'push de main'; c = (ShC 'git push origin main'); want = 'deny' }
     @{ n = 'push --all'; c = (ShC 'git push --all origin'); want = 'deny' }

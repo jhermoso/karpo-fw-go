@@ -37,9 +37,10 @@ $fwModule = 'github.com/jhermoso/karpo-fw-go'
 # Secretos que nunca deben quedar en un fichero.
 $secretPattern = '-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}|\bsk-ant-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b'
 
-# La reescritura de la historia (CLAUDE.md, «Git»): todo commit que no esté en origin/main y sea
+# La reescritura de la historia (CLAUDE.md, «Git»; la última, al separar el ERP el
+# 2026-11-28): todo commit que no esté en origin/main y sea
 # anterior a esta fecha es de la historia antigua.
-$rewriteCutoff = [DateTimeOffset]::new(2026, 10, 17, 0, 0, 0, [TimeSpan]::Zero).ToUnixTimeSeconds()
+$rewriteCutoff = [DateTimeOffset]::new(2026, 11, 28, 21, 30, 0, [TimeSpan]::Zero).ToUnixTimeSeconds()
 
 # Ojo: PowerShell no distingue mayúsculas; una función llamada «Git» se llamaría a sí misma.
 function Invoke-Git([string]$dir, [string[]]$gitArgs) {
@@ -94,9 +95,6 @@ try {
         if ($scan -match '(?i)\bgit\b[^;]*(--no-verify|core\.hooksPath|commit\.gpgsign\s*=\s*false|--no-gpg-sign)') {
             Answer 'deny' 'CLAUDE.md, Git: nunca se saltan los hooks ni la firma.'
         }
-        if ($scan -match '(?i)\bgit\s+(remote\s+set-url\b[^;]*--push|config\b[^;]*remote\.[^\s.]+\.pushurl)') {
-            Answer 'deny' 'CLAUDE.md, Git: el pushurl de origin es inválido a propósito en este checkout de historia antigua; no se arregla. Para empujar una rama sacada de origin/main: git push https://github.com/jhermoso/karpo-fw-go.git <rama>.'
-        }
         foreach ($push in [regex]::Matches($scan, '(?i)\bgit\s+push\b([^;]*)')) {
             $args_ = $push.Groups[1].Value
             if ($args_ -match '(?i)\s--(all|mirror)\b') {
@@ -117,7 +115,7 @@ try {
             if ($refs.Count -eq 0) { $refs = @('HEAD') }
             foreach ($r in $refs) {
                 if (Test-OldHistory $r) {
-                    Answer 'deny' ("CLAUDE.md, Git: «{0}» lleva commits de la historia antigua (anteriores al 2026-10-17 y fuera de origin/main). Saca la rama de origin/main y lleva allí sólo tus commits (git cherry-pick). Si de verdad son de la historia nueva, que lo decida Javier." -f $r)
+                    Answer 'deny' ("CLAUDE.md, Git: «{0}» lleva commits de la historia antigua (anteriores al 2026-11-28 y fuera de origin/main). Saca la rama de origin/main y lleva allí sólo tus commits (git cherry-pick). Si de verdad son de la historia nueva, que lo decida Javier." -f $r)
                 }
             }
         }

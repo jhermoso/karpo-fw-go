@@ -37,7 +37,7 @@ contextos de negocio ni anfitrión: el ERP es otro repositorio, privado, que lo 
 
 ### Git
 
-- **La historia se reescribió** (2026-10-16 y, al separar el ERP, otra vez). Una copia anterior
+- **La historia se reescribió** (2026-10-16 y, al separar el ERP, el 2026-11-28). Una copia anterior
   puede conservar historia antigua; las ramas salen siempre de `origin/main`, y nunca se empuja
   un commit de la historia antigua (el hook lo comprueba).
 - **Empezar una tarea:** `git fetch origin`, y `git worktree add <ruta> -b <rama> origin/main`.
