@@ -54,6 +54,9 @@ services:
 
   mysql:
     image: mysql:8.4
+    # Con el registro binario activo (lo está por defecto), un usuario sin SUPER sólo crea
+    # disparadores con esta opción (error 1419); la necesitan las columnas inmutables.
+    command: ["--log-bin-trust-function-creators=1"]
     environment:
       MYSQL_ROOT_PASSWORD: karpo
       MYSQL_DATABASE: karpo

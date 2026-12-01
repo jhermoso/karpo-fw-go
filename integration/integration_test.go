@@ -112,6 +112,17 @@ func TestUniqueIndexes(t *testing.T) {
 	}
 }
 
+// TestImmutableColumns comprueba en cada motor el disparador de columnas inmutables: cambiar una
+// protegida falla (también de NULL a valor y al revés), cambiar otra pasa y se puede eliminar.
+func TestImmutableColumns(t *testing.T) {
+	for _, e := range enginetest.Engines() {
+		if e.Name == enginetest.DotNetGUIDs {
+			continue
+		}
+		t.Run(e.Name, func(t *testing.T) { sqlconformance.RunImmutableColumns(t, enginetest.Open(t, e)) })
+	}
+}
+
 // TestParties ejecuta el mapeo de Parties (tabla hija, especificación COUNT propia) en cada motor.
 func TestParties(t *testing.T) {
 	for _, e := range enginetest.Engines() {
