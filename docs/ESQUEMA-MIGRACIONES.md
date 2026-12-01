@@ -380,6 +380,57 @@ Si aun así un valor no cabe, el repositorio devuelve `sqlrepo.ErrDecimalDoesNot
   que la migración reescribe en forma canónica el texto de antes (`5.00` pasa a `5`, `12.5000` a
   `12.5`), y que el pedido se relee igual, se guarda y se relee otra vez.
 
+## Columnas inmutables también en la base de datos
+
+**Decisión:** un campo que el dominio declara inmutable lo es también en la base de datos, con un
+disparador por tabla que rechaza todo `UPDATE` que lo cambie. Así lo protege también quien escribe
+sin pasar por el dominio (scripts, otra aplicación, una consola de SQL). La regla sigue en el
+dominio; el disparador es la red de seguridad.
+
+API (`pkg/persistence/sqlrepo/immutable.go`):
+
+```go
+func ImmutableTriggerName(table string) string
+func ImmutableColumnsSQL(d Dialect, table, key string, cols []string) ([]string, error)
+func ImmutableColumns(table, key string, cols ...string) (func(ctx context.Context, db *DB) error, error)
+```
+
+- El disparador se llama `trg_<tabla>_immutable` (en PostgreSQL, también su función).
+- `key` es la clave primaria (una columna) y siempre queda protegida: SQL Server, que no tiene
+  disparadores por fila, empareja `inserted` y `deleted` por ella.
+- La comparación es segura frente a NULL: de NULL a un valor y de un valor a NULL también es cambio.
+  Asignar el mismo valor no lo es.
+- Un UPDATE de varias filas que cambia una columna protegida en cualquiera de ellas falla entero.
+- El error dice `sqlrepo: immutable column <tabla>.<columna>`.
+- Las sentencias eliminan el disparador si existe y lo crean. Cambiar la lista es añadir otra
+  migración con la lista nueva; con la lista vacía sólo se elimina.
+- Uso en un `MigrationSet`: `run, err := sqlrepo.ImmutableColumns("pty_parties", "id", "code")` y
+  `Migration{Version: n, Name: "immutable columns", Run: run}`. Como todo `Run`, no entra en el
+  checksum. Si se quieren las sentencias en `Up`, `ImmutableColumnsSQL` con cada dialecto.
+
+| Motor | Forma |
+|---|---|
+| PostgreSQL / Supabase | función plpgsql + `BEFORE UPDATE ... FOR EACH ROW`, `IS DISTINCT FROM`, `RAISE EXCEPTION` |
+| SQL Server | `AFTER UPDATE` que compara `inserted` con `deleted` por la clave y lanza `THROW 51000` (deshace la sentencia y condena la transacción) |
+| Oracle | `BEFORE UPDATE ... FOR EACH ROW`, `RAISE_APPLICATION_ERROR(-20001, ...)`; el bloque PL/SQL termina en `END;` |
+| MySQL | `BEFORE UPDATE ... FOR EACH ROW` con `<=>` y `SIGNAL SQLSTATE '45000'`; una sola sentencia, sin `DELIMITER` |
+| SQLite | `BEFORE UPDATE ... FOR EACH ROW` con `IS NOT` y `RAISE(ABORT, ...)` |
+
+Requisito en MySQL: con el registro binario activo (el valor por defecto), el usuario que migra
+necesita SUPER o el servidor `log_bin_trust_function_creators=1`; si no, crear el disparador falla
+con el error 1419. En un servicio gestionado se pone en su grupo de parámetros. El MySQL de
+`integration/docker-compose.yml` arranca con esa opción.
+
+Límites: no valen columnas LOB de Oracle ni `text`/`ntext`/`image` de SQL Server (no se comparan
+con `<>`). En SQL Server y MySQL el texto se compara con la intercalación de la columna: con una
+insensible a mayúsculas, cambiar «a» por «A» no se detecta. En SQL Server, una permuta de claves
+en una sola sentencia (la fila 1 pasa a 2 y la 2 a 1) no se detecta, porque las filas se emparejan
+por la clave. `trg_<tabla>_immutable` no puede pasar de 63 caracteres (límite de PostgreSQL; Oracle
+12.2 o posterior admite 128): si pasa, `ImmutableColumnsSQL` da error.
+
+Pruebas: `TestImmutableColumnsSQL` (SQL por dialecto), `sqlconformance.RunImmutableColumns`
+(de verdad en SQLite y, en `integration/`, `TestImmutableColumns` en los cinco servidores).
+
 ## Validación
 
 - `sqlconformance.RunStrings` en los cinco motores: una columna `{str:1000}` guarda y devuelve

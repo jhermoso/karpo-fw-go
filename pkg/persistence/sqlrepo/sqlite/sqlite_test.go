@@ -53,3 +53,7 @@ func TestUniqueIndexesConformance(t *testing.T) {
 func TestDecimalsConformance(t *testing.T) {
 	sqlconformance.RunDecimals(t, openTemp(t))
 }
+
+func TestImmutableColumnsConformance(t *testing.T) {
+	sqlconformance.RunImmutableColumns(t, openTemp(t))
+}
