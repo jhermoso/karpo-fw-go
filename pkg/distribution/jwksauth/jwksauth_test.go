@@ -799,3 +799,26 @@ func TestVerify_ConcurrentUse(t *testing.T) {
 		t.Errorf("the JWKS was read %d times, want 1", got)
 	}
 }
+
+// Un cliente propio sin tiempo límite no deja la lectura del JWKS colgada: se le pone el plazo por omisión.
+func TestVerify_ClientWithoutTimeoutGetsTheDefaultDeadline(t *testing.T) {
+	keys(t)
+	token := sign(keyA, rs256("a"), goodClaims())
+	t.Parallel()
+	release := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
+	defer hung.Close()
+	defer close(release)
+	v, err := jwksauth.New(jwksauth.Config{Issuer: issuer, Audience: audience, JWKSURL: hung.URL, Client: &http.Client{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { _, err := v.Verify(context.Background(), token); done <- err }()
+	select {
+	case err := <-done:
+		wantUnavailable(t, "hung JWKS", err)
+	case <-time.After(jwksauth.DefaultTimeout + 5*time.Second):
+		t.Fatal("the JWKS read has no deadline")
+	}
+}
