@@ -39,6 +39,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ❌ falta · — no aplica en Go (decisió
 | Eventos de integración / lenguaje publicado | ✅ `IntegrationEvent`, `Envelope`, `Translator`, `InboxStore` | ✅ `messaging` (Recorder, Relay, Consumer), inbox memoria/SQL ×5/hotswap | Evaluado en `EVENTOS-INTEGRACION.md` |
 | Anti-Corruption Layer | ❌ | ❌ | contrato de traductor entre modelos |
 | Open Host Service | 🟡 `distribution.EndpointModule` | 🟡 HTTP | |
+| Servidor MCP de herramientas sobre rutas (adaptador de entrada para agentes) | ✅ `mcp.Tool`, `mcp.ToolHandler`, `mcp.Registry` | ✅ `distribution/mcp` (dos eras del protocolo, validador de argumentos, `RouteHandler` sobre el `mux`, metadatos RFC 9728) | Evaluado en `MCP.md`; ❌ recursos, *prompts*, SSE, clientes de navegador |
 | Mensajería entre contextos | ✅ `MessageSender`, `MessageHandler` | 🟡 `messaging/inprocess` | ❌ adaptador de broker (NATS/Kafka) |
 | Fronteras entre subdominios | — | 🟡 `archtest` | ❌ reglas por contexto |
 
@@ -55,7 +56,7 @@ Leyenda: ✅ hecho · 🟡 parcial · ❌ falta · — no aplica en Go (decisió
 | Base de datos activa (`IActiveDatabaseTargetProvider`) | ✅ | ✅ `persistence/hotswap` | |
 | DTOs / mappers | 🟡 `Mapper` | 🟡 | 🟡 `ISearchQuery` |
 | Proyecciones / modelos de lectura (`IAggregateProjection`) | ❌ | ❌ | |
-| Autorización (`AuthorizationContext`, resolvers, `OrganizationAccessLevel`, `PermissionCodes`, `ICurrentActorResolver`) | ✅ `application/authz` | ✅ `authorization` (resolutor, `Authenticators`), `pipeline.RequirePermission`, `distribution.Authorize`, `jwtauth`; `Directory` real en `contexts/security` | Evaluado en `AUTORIZACION.md` y `SEGURIDAD.md`; ❌ modo `Http`, verificador OIDC |
+| Autorización (`AuthorizationContext`, resolvers, `OrganizationAccessLevel`, `PermissionCodes`, `ICurrentActorResolver`) | ✅ `application/authz` | ✅ `authorization` (resolutor, `Authenticators`), `pipeline.RequirePermission`, `distribution.Authorize`, `jwtauth`, `jwksauth` (verificador JWKS de un emisor externo, RS256); `Directory` real en `contexts/security` | Evaluado en `AUTORIZACION.md` y `SEGURIDAD.md`; ❌ modo `Http`, descubrimiento OIDC, introspección |
 | Catálogo de permisos (`WellKnownSecurityCatalog`, siembra al arrancar) | ✅ `Permissions()` por contexto | ✅ `security.Module.SyncCatalog` | Cada contexto declara los suyos; ver `SEGURIDAD.md` |
 | Workflow (definiciones, instancias, pasos, motor) | 🟡 sólo aprobaciones: `domain/approval`, `application/approval.Policy` | 🟡 `application/approval.Service`, `persistence/approvals` (SQL ×5), memoria | Evaluado en `APROBACIONES.md` (D-156); ❌ política por empresa (paso 2), ❌ flujos de varios pasos |
 | Gestión de esquema / migraciones (`IDatabaseSchemaManager`) | ✅ `application.SchemaMigrator` | ✅ `sqlrepo.Migrator` (5 motores, bloqueo, checksum, dirty) | Evaluado en `ESQUEMA-MIGRACIONES.md`; ❌ comando `karpo migrate` |
