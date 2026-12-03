@@ -316,6 +316,8 @@ su código.
   (`events.Subscribe[E]`).
 - **Módulos** (`Module`, `Host`): equivalen a `IBoundedContext`; declaran dependencias
   (`Fw ← ErpKernel ← ErpDetail ← ...`), se ordenan y detectan ciclos.
+- **Servidor MCP de herramientas** (`pkg/distribution/mcp`, `pkg/distribution/jwksauth`): un adaptador
+  de entrada más, que ejecuta en memoria las rutas REST; ver [MCP.md](MCP.md).
 
 ### Hoy es el de la empresa
 Una fecha de negocio que no llega en la petición es la de hoy **en la zona horaria de la

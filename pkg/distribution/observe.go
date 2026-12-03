@@ -92,6 +92,15 @@ func recordOf(ctx context.Context) *requestRecord {
 	return rec
 }
 
+// WithoutObservation devuelve un contexto que conserva todo lo de ctx (autorización, actor,
+// correlación, idioma, plazos) salvo el registro de Observe: lo que se sirva con él no cambia la
+// ruta, el actor ni el error anotados para la petición exterior. Es para quien atiende una petición
+// llamando en memoria a otro manejador (una herramienta MCP sobre una ruta REST): la petición
+// exterior se observa con su propio patrón y su propio estado.
+func WithoutObservation(ctx context.Context) context.Context {
+	return context.WithValue(ctx, recordKey{}, (*requestRecord)(nil))
+}
+
 // noteRoute le dice a Observe el patrón con el que el mux ha casado r.
 func noteRoute(r *http.Request) {
 	if r == nil || r.Pattern == "" {

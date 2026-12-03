@@ -460,6 +460,11 @@ consumer := messaging.NewConsumer("crm", inbox, db).WithTelemetry(logger, tracer
 Sin nada de esto, el framework se comporta como antes, con una excepción buscada: el relay
 escribe sus fallos en `log.Default()` (el `slog.Default` del proceso) aunque no se le pase logger.
 
+Un manejador que atiende su petición llamando en memoria a otro (una herramienta MCP sobre una
+ruta REST, [MCP.md](MCP.md)) lo hace con `distribution.WithoutObservation(ctx)`: la llamada interna
+conserva la correlación, el actor y la traza, pero no cambia la ruta, el actor ni el error que
+`Observe` anota para la petición exterior.
+
 ### Nombres (los mismos en C#)
 
 | Uso | Nombre |

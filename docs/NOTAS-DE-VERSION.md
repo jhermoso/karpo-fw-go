@@ -1,0 +1,39 @@
+# Notas de versión
+
+Lo que cambia en cada etiqueta para quien importa el framework. Una etiqueta publicada no se
+rehace: lo que rompe o cambia el comportamiento se dice aquí antes de etiquetar.
+
+## v0.3.0 (pendiente de etiquetar)
+
+### Cambio de comportamiento: `distribution.Authorize` contesta 503 cuando no puede comprobar
+
+Afecta a **toda aplicación que monte `distribution.Authorize`**, use o no el MCP.
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| El autenticador devuelve un error de credenciales (`errors.Is(err, domain.ErrUnauthorized)`) | 401 con `WWW-Authenticate: Bearer` | Igual |
+| El autenticador devuelve **otro** error (su fuente de claves o de usuarios no responde) | **500** con `WWW-Authenticate: Bearer` | **503** con `Retry-After: 5`, **sin** `WWW-Authenticate` |
+
+El cuerpo del 503 es el de la autorización indeterminada (`authorization could not be
+determined`); la causa no llega a quien llama y queda para `Observe`. Es el criterio que ya
+seguían `authorization.Authenticators` y el resultado `Indeterminate`: una caída nunca se disfraza
+de token erróneo.
+
+Qué revisar: un cliente o una prueba que esperase un 500 en ese caso; un autenticador propio que
+devuelva un error sin envolver `authz.ErrInvalidCredentials` para decir «token no válido» pasa a
+dar 503 en vez de 500 (antes tampoco daba 401).
+
+### Cambio de firma compatible: `Authorize` es variádica
+
+`Authorize(authn, resolver, opts ...AuthorizeOption)`. Toda llamada existente compila igual; sólo
+rompe a quien guarde `Authorize` como valor de función con el tipo antiguo.
+
+### Nuevo
+
+- `pkg/distribution/mcp`: servidor MCP de herramientas, sin estado ([MCP.md](MCP.md)).
+- `pkg/distribution/jwksauth`: verificador de tokens RS256 de un emisor externo por JWKS.
+- `distribution.WithChallenge`: valor de `WWW-Authenticate` de los 401.
+- `distribution.WithoutObservation`: contexto que no escribe en el registro de `Observe` de la
+  petición exterior.
+
+Ninguna dependencia nueva.
