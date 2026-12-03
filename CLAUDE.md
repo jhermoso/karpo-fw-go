@@ -26,7 +26,8 @@ contextos de negocio ni anfitrión: el ERP es otro repositorio, privado, que lo 
 | Theros | `C:\Git\Paranoia\Theros` | Generador de código; compila lo que genera contra este framework |
 
 - Cada proyecto tiene **una sola sesión de orquestación**. Un **carril** es una sesión lanzada
-  para una sola tarea, en su propia rama y worktree: informa a la sesión que la lanzó, no fusiona.
+  para una sola tarea, en su propia rama y worktree: informa a la sesión que la lanzó y no
+  fusiona, salvo que Javier teclee `/fusionar` en ella (D-166).
 - Los otros repositorios **sólo se leen**. Si hace falta un cambio allí, se anota y se pide a su
   sesión de orquestación.
 - **La API pública de `pkg/` es un contrato con versiones.** Un cambio que rompe a un consumidor
@@ -45,7 +46,9 @@ contextos de negocio ni anfitrión: el ERP es otro repositorio, privado, que lo 
 - **Una rama y una PR por tarea**, con un commit al abrirla; los arreglos posteriores van en
   commits nuevos, sin reescribir lo empujado. A `main` no se empuja nunca.
 - **Fusionar** es cosa de la sesión de orquestación, con la batería en verde y una revisión
-  independiente sin bloqueos.
+  independiente sin bloqueos. Si Javier teclea **`/fusionar`** en cualquier sesión, carriles
+  incluidos, esa sesión fusiona su PR con las mismas condiciones y avisa a la orquestadora
+  (D-166 del registro de karpo-erp-go).
 - Nunca se saltan los hooks (`--no-verify`). `--force` sólo si Javier lo pide.
 
 ### Nombres
