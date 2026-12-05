@@ -2,6 +2,8 @@
 #   pwsh -NoProfile -File .claude/hooks/guard.tests.ps1
 # Sale con 1 si algún caso no da lo esperado. Los casos de la historia antigua sólo corren en un
 # checkout que la tenga (el de C:/Git/Paranoia/karpo-fw-go-antiguo); en otro salen como «omitido».
+# Las reglas comunes (hooks y firma, push, stash, historia, CI, secretos, docker) se prueban con la
+# guarda común de usuario: repositorio pulso, hooks/comun/guarda.tests.ps1.
 
 $ErrorActionPreference = 'Stop'
 $root = (git rev-parse --show-toplevel) -replace '\\', '/'
@@ -28,13 +30,8 @@ $R = $root
 $cases = @(
     # --- Git ---
     @{ n = 'commit normal'; c = (ShC 'git commit -m "docs: limpia CLAUDE.md"'); want = 'allow' }
-    @{ n = 'commit sin hooks'; c = (ShC 'git commit --no-verify -m x'); want = 'deny' }
     @{ n = 'mensaje que cita --no-verify'; c = (ShC 'git commit -m "el hook prohíbe --no-verify"'); want = 'allow' }
     @{ n = 'grep que busca --no-verify'; c = (ShC 'grep -rn -- "--no-verify" .claude'); want = 'allow' }
-    @{ n = 'push a main'; c = (ShC 'git push https://github.com/jhermoso/karpo-fw-go.git HEAD:main'); want = 'deny' }
-    @{ n = 'push de main'; c = (ShC 'git push origin main'); want = 'deny' }
-    @{ n = 'push --all'; c = (ShC 'git push --all origin'); want = 'deny' }
-    @{ n = 'push forzado'; c = (ShC 'git push --force origin carril/x'); want = 'ask' }
     @{ n = 'push de rama con main en el nombre'; c = (ShC 'git push https://github.com/jhermoso/karpo-fw-go.git HEAD:refs/heads/fix/main-menu'); want = 'allow' }
     @{ n = 'push de la rama actual'; c = (ShC 'git push https://github.com/jhermoso/karpo-fw-go.git HEAD'); want = 'allow' }
     @{ n = 'push de historia antigua'; c = (ShC "git push https://github.com/jhermoso/karpo-fw-go.git ${oldCommit}:refs/heads/x"); want = 'deny'; only = $oldMain }
@@ -42,7 +39,6 @@ $cases = @(
     @{ n = 'rama desde origin/main'; c = (ShC 'git switch -c carril/x origin/main'); want = 'allow' }
     @{ n = 'merge-base con main'; c = (ShC 'git merge-base --is-ancestor main origin/main'); want = 'allow' }
     @{ n = 'fusionar una PR'; c = (ShC 'gh pr merge 90 --merge'); want = 'context' }
-    @{ n = 'fusionar y borrar la rama'; c = (ShC 'gh pr merge 90 --merge --delete-branch'); want = 'ask' }
     @{ n = 'commit con nombre vetado'; c = (ShC 'git commit -m "migra lo de Zanahoria"'); want = 'deny' }
     @{ n = 'PR con nombre vetado en camelCase'; c = (ShC 'gh pr create --title "x" --body "ZanahoriaErp"'); want = 'deny' }
     @{ n = 'grep de un nombre vetado'; c = (ShC 'git grep -n -i zanahoria'); want = 'allow' }
@@ -78,18 +74,13 @@ $cases = @(
     @{ n = 'tocar go.mod'; c = (Ed "$R/go.mod" 'go 1.27.0' 'go 1.27.1'); want = 'ask' }
     @{ n = 'nombre vetado en un doc'; c = (Wr "$R/docs/x.md" 'Viene de Zanahoria.'); want = 'deny' }
     @{ n = 'palabra parecida'; c = (Wr "$R/docs/x.md" 'Las zanahorias van aparte.'); want = 'allow' }
-    @{ n = 'clave privada'; c = (Wr "$R/x.pem" "-----BEGIN RSA PRIVATE KEY-----`nabc"); want = 'deny' }
     @{ n = 'dominio con dependencia'; c = (Wr "$R/pkg/domain/x.go" "package domain`n`nimport `"github.com/google/uuid`"`n"); want = 'ask' }
     @{ n = 'dominio con decimal'; c = (Wr "$R/pkg/domain/vocab/x.go" "package vocab`n`nimport (`n`t`"fmt`"`n`t`"github.com/shopspring/decimal`"`n`tfw `"github.com/jhermoso/karpo-fw-go/pkg/domain`"`n)`n"); want = 'allow' }
     @{ n = 'borrar una fila del registro'; c = (Ed "$R/docs/DECISIONES-COMUNES.md" "| D-140 | x |`n| D-141 | y |" '| D-141 | y |'); want = 'deny' }
     @{ n = 'arreglar un enlace del registro'; c = (Ed "$R/docs/DECISIONES-COMUNES.md" '| D-140 | [a](a.md) |' '| D-140 | [a](b.md) |'); want = 'context' }
     @{ n = 'migraciones'; c = (Ed "$R/contexts/orders/infrastructure/persistence.go" 'a' 'b'); want = 'context' }
     # --- Casos de la revisión independiente (2026-11-14) ---
-    @{ n = 'push a main tras una lectura'; c = (ShC 'git status && git push origin HEAD:main'); want = 'deny' }
-    @{ n = 'push forzado tras un log'; c = (ShC 'git log -1 ; git push --force origin x'); want = 'ask' }
     @{ n = 'gofmt -w por tubería'; c = (ShC 'git diff --name-only | xargs gofmt -w'); want = 'deny' }
-    @{ n = 'push con -C'; c = (ShC "git -C `"$R`" push origin HEAD:main"); want = 'deny' }
-    @{ n = 'push con -c'; c = (ShC 'git -c user.name=x push origin HEAD:main'); want = 'deny' }
     @{ n = 'commit con -C y nombre vetado'; c = (ShC "git -C $R commit -m 'Zanahoria'"); want = 'deny' }
     @{ n = 'commit -F con nombre vetado'; c = (ShC "git commit -F `"$env:KARPO_GUARD_MSG`""); want = 'deny' }
     @{ n = 'commit en PowerShell con here-string'; c = (PsC "git commit -m @'`nrun.ps1 sin -Slot`n'@"); want = 'allow' }
