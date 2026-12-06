@@ -86,3 +86,38 @@ func TestIdempotencyStore_NoTTLNeverSwept(t *testing.T) {
 		t.Fatal("key without ttl was swept")
 	}
 }
+
+func TestIdempotencyStore_TinyTTLDoesNotSweepEveryPut(t *testing.T) {
+	ctx := context.Background()
+	clock := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	s := NewIdempotencyStore()
+	s.now = func() time.Time { return clock }
+
+	_ = s.Put(ctx, "a", []byte("x"), time.Millisecond) // barre y fija lastSweep
+	s.items["stale"] = idemItem{value: []byte("x"), expires: clock.Add(-time.Second)}
+	clock = clock.Add(10 * time.Millisecond)
+	_ = s.Put(ctx, "b", []byte("x"), time.Millisecond) // ttl de 1 ms, pero el mínimo es 1 s: no barre
+	if _, ok := s.items["stale"]; !ok {
+		t.Fatal("a tiny ttl swept on every Put")
+	}
+	clock = clock.Add(time.Second)
+	_ = s.Put(ctx, "c", []byte("x"), time.Millisecond)
+	if _, ok := s.items["stale"]; ok {
+		t.Fatal("expired key survived the sweep after the minimum interval")
+	}
+}
+
+func TestIdempotencyStore_ClockGoingBackSweeps(t *testing.T) {
+	ctx := context.Background()
+	clock := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	s := NewIdempotencyStore()
+	s.now = func() time.Time { return clock }
+
+	_ = s.Put(ctx, "a", []byte("x"), time.Hour)
+	clock = clock.Add(-time.Hour)
+	s.items["stale"] = idemItem{value: []byte("x"), expires: clock.Add(-time.Second)}
+	_ = s.Put(ctx, "b", []byte("x"), time.Hour)
+	if _, ok := s.items["stale"]; ok {
+		t.Fatal("a clock that went back stopped the sweep")
+	}
+}
