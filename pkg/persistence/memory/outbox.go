@@ -94,11 +94,24 @@ func (o *Outbox) MarkFailed(_ context.Context, id string, cause error) error {
 	return nil
 }
 
+// IdempotencySweepInterval es lo más que Put deja pasar entre dos barridos de las claves caducadas,
+// y minIdempotencySweepInterval lo menos, aunque el ttl sea más corto.
+const (
+	IdempotencySweepInterval    = time.Minute
+	minIdempotencySweepInterval = time.Second
+)
+
 // IdempotencyStore es un application.IdempotencyStore en memoria con caducidad.
+//
+// Put barre las claves caducadas, como mucho una vez cada IdempotencySweepInterval (o cada ttl, si
+// es menor, pero nunca más de una vez por segundo): mientras lleguen Put, el almacén guarda las
+// claves del último ttl más ese intervalo, aunque no se vuelvan a pedir. Sin Put no se barre, pero
+// tampoco crece. Una clave guardada con ttl <= 0 no caduca y no se barre nunca.
 type IdempotencyStore struct {
-	mu    sync.Mutex
-	now   func() time.Time
-	items map[string]idemItem
+	mu        sync.Mutex
+	now       func() time.Time
+	items     map[string]idemItem
+	lastSweep time.Time
 }
 
 type idemItem struct {
@@ -130,12 +143,33 @@ func (s *IdempotencyStore) Get(_ context.Context, key string) ([]byte, bool, err
 func (s *IdempotencyStore) Put(_ context.Context, key string, value []byte, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.now()
+	s.sweep(now, ttl)
 	var exp time.Time
 	if ttl > 0 {
-		exp = s.now().Add(ttl)
+		exp = now.Add(ttl)
 	}
 	s.items[key] = idemItem{value: append([]byte(nil), value...), expires: exp}
 	return nil
+}
+
+// sweep borra las claves caducadas si desde el último barrido ha pasado el intervalo (o ttl, si es
+// menor y positivo, con un mínimo de un segundo) o si el reloj ha retrocedido. Recorre el mapa
+// entero como mucho una vez por intervalo. Se llama con el cerrojo cogido.
+func (s *IdempotencyStore) sweep(now time.Time, ttl time.Duration) {
+	every := IdempotencySweepInterval
+	if ttl > 0 && ttl < every {
+		every = max(ttl, minIdempotencySweepInterval)
+	}
+	if elapsed := now.Sub(s.lastSweep); elapsed >= 0 && elapsed < every {
+		return
+	}
+	s.lastSweep = now
+	for key, it := range s.items {
+		if !it.expires.IsZero() && now.After(it.expires) {
+			delete(s.items, key)
+		}
+	}
 }
 
 var (
