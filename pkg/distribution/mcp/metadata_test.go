@@ -96,14 +96,27 @@ func TestProtectedResourceRejectsBadScopes(t *testing.T) {
 		} {
 			func() {
 				defer func() {
-					r := recover()
-					if r == nil || !strings.HasPrefix(r.(string), "mcp: scope ") {
-						t.Errorf("%s, %s: panic %v", name, call.name, r)
+					s, ok := recover().(string)
+					if !ok || !strings.HasPrefix(s, "mcp: scope ") {
+						t.Errorf("%s, %s: panic %q", name, call.name, s)
 					}
 				}()
 				call.f(mcp.ProtectedResource{MetadataURL: "https://x/m", Scopes: scopes})
 			}()
 		}
+	}
+
+	// Una URL de metadatos que rompería la cabecera también da pánico.
+	for _, url := range []string{`https://x/"m`, `https://x/\m`, "https://x/m\r\n"} {
+		func() {
+			defer func() {
+				s, ok := recover().(string)
+				if !ok || !strings.HasPrefix(s, "mcp: metadata URL ") {
+					t.Errorf("url %q: panic %q", url, s)
+				}
+			}()
+			_ = mcp.ProtectedResource{MetadataURL: url}.Challenge()
+		}()
 	}
 
 	// La coma es un scope-token válido: no separa scopes, sólo el espacio lo hace.

@@ -3,7 +3,34 @@
 Lo que cambia en cada etiqueta para quien importa el framework. Una etiqueta publicada no se
 rehace: lo que rompe o cambia el comportamiento se dice aquí antes de etiquetar.
 
-## v0.3.0 (pendiente de etiquetar)
+## v0.5.0
+
+### Nuevo
+
+- `mcp.ProtectedResource{Resource, MetadataURL, AuthorizationServers, Scopes}`: `Challenge()`
+  añade `scope="a b"` al `WWW-Authenticate` de los 401 y `Metadata()` añade `scopes_supported` a
+  los metadatos RFC 9728 ([MCP.md](MCP.md#scopes-anunciados-protectedresource)). Anuncia scopes;
+  no los comprueba.
+
+### Sin cambio para quien no anuncia scopes
+
+`mcp.Challenge` y `mcp.ResourceMetadata` delegan en `ProtectedResource` sin scopes y dan los
+mismos bytes que en v0.4.0. Única diferencia: `mcp.Challenge` da pánico con una URL que lleve
+`"`, `\` o caracteres de control, que antes rompía la cabecera sin avisar.
+
+## v0.4.0
+
+### Nuevo
+
+- `mcp.RouteHandler` admite `PATCH` y `DELETE`, y el campo opcional `Route.Mux` comprueba que el
+  patrón casado es el de la ruta ([MCP.md](MCP.md)).
+- `jwksauth.NewServiceAuthenticator`: principal de servicio a partir de un token del emisor, con
+  el `sub` de la cuenta de servicio exigido.
+- `memory.IdempotencyStore` barre las claves caducadas en `Put`, como mucho una vez por intervalo.
+
+Ningún cambio incompatible.
+
+## v0.3.0
 
 ### Cambio de comportamiento: `distribution.Authorize` contesta 503 cuando no puede comprobar
 

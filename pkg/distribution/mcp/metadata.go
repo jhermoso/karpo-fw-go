@@ -29,9 +29,13 @@ type ProtectedResource struct {
 
 // Challenge devuelve el valor de WWW-Authenticate de los 401 (RFC 9728, sección 5.1, y RFC 6750,
 // sección 3): Bearer resource_metadata="<url>" y, si hay scopes, , scope="a b". Se pasa a
-// distribution.WithChallenge.
+// distribution.WithChallenge. Da pánico si MetadataURL lleva comillas, barra invertida o
+// caracteres de control, que romperían la cabecera (una URL válida no los lleva).
 func (p ProtectedResource) Challenge() string {
 	p.checkScopes()
+	if strings.ContainsFunc(p.MetadataURL, func(r rune) bool { return r < 0x20 || r == 0x7F || r == '"' || r == '\\' }) {
+		panic(fmt.Sprintf("mcp: metadata URL %q cannot go in a quoted-string", p.MetadataURL))
+	}
 	value := `Bearer resource_metadata="` + p.MetadataURL + `"`
 	if len(p.Scopes) > 0 {
 		value += `, scope="` + strings.Join(p.Scopes, " ") + `"`

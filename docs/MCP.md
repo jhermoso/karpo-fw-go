@@ -283,6 +283,9 @@ mux.Handle("GET /.well-known/oauth-protected-resource/mcp", pr.Metadata())
 - Un scope que no sea un `scope-token` (RFC 6749, sección 3.3: ASCII visible sin espacio, `"` ni
   `\`), o uno repetido, provoca un **pánico** en `Challenge` y `Metadata`, igual que una ruta mal
   formada en `RouteHandler`. Así un scope no válido nunca llega a la cabecera.
+- `Challenge` también da pánico si `MetadataURL` lleva `"`, `\` o caracteres de control (una URL
+  válida no los lleva). Antes esa URL rompía la cabecera sin avisar.
+- El orden de `Scopes` se conserva en la cabecera y en el JSON.
 - El cuerpo de `Metadata` se fija al llamarla: cambiar la lista después no lo cambia.
 - **Anunciar no es exigir.** El framework no comprueba el scope del token ni contesta
   `insufficient_scope`. Sirve para que un cliente MCP que sigue la norma pida el scope, por ejemplo
