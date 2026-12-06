@@ -1,6 +1,7 @@
 // Package jwksauth verifica tokens de acceso JWT RS256 emitidos por un servidor de autorización
-// externo, con las claves públicas de su JWKS y sólo con la biblioteca estándar. Devuelve nada más
-// que (emisor, sujeto): asociar esa identidad a un usuario o a un principal es cosa de la aplicación.
+// externo, con las claves públicas de su JWKS y sólo con la biblioteca estándar. Verify devuelve nada
+// más que (emisor, sujeto): asociar esa identidad a un usuario es cosa de la aplicación.
+// ServiceAuthenticator la asocia a un principal de servicio cuando el sujeto es el de su cuenta.
 //
 // Falla cerrado y dice por qué: un token que no vale envuelve authz.ErrInvalidCredentials (401), y
 // unas claves que no se pueden obtener, ErrUnavailable (503 con distribution.Authorize): una caída
