@@ -8,6 +8,12 @@
 # pasar la llamada (sale con 0 sin escribir nada) para no bloquear el trabajo por un error suyo.
 # Cada llamada cuesta el arranque de pwsh (alrededor de medio segundo).
 #
+# Las reglas que valen en cualquier repositorio (saltarse hooks o firma, push a main, --all, --force
+# o --delete, stash sin nombre, descartes y reescritura de historia, esperar al CI apagado, borrar
+# la rama al fusionar, secretos con forma de clave o token, docker prune) están en la guarda común
+# de usuario (~/.claude/hooks/comun/guarda.ps1; fuente en el repositorio pulso, hooks/comun), que
+# Claude Code ejecuta junto a ésta. Aquí queda sólo lo propio de este repositorio.
+#
 # Probarla: pwsh -NoProfile -File .claude/hooks/guard.tests.ps1
 
 $ErrorActionPreference = 'Stop'
@@ -33,9 +39,6 @@ $ownRepo = 'karpo-fw-go'
 $fwModule = 'github.com/jhermoso/karpo-fw-go'
 
 . (Join-Path $PSScriptRoot 'banned-names.ps1')
-
-# Secretos que nunca deben quedar en un fichero.
-$secretPattern = '-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}|\bsk-ant-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b'
 
 # La reescritura de la historia (CLAUDE.md, «Git»; la última, al separar el ERP el
 # 2026-11-28): todo commit que no esté en origin/main y sea
@@ -91,24 +94,9 @@ try {
         $live = @($parts | Where-Object { ($_ -replace $gitOpts, 'git') -notmatch $readOnly })
         $scan = ($live | ForEach-Object { $_ -replace $gitOpts, 'git' }) -join ' ; '
 
-        # --- Git ---
-        if ($scan -match '(?i)\bgit\b[^;]*(--no-verify|core\.hooksPath|commit\.gpgsign\s*=\s*false|--no-gpg-sign)') {
-            Answer 'deny' 'CLAUDE.md, Git: nunca se saltan los hooks ni la firma.'
-        }
+        # --- Git (lo común está en la guarda de usuario) ---
         foreach ($push in [regex]::Matches($scan, '(?i)\bgit\s+push\b([^;]*)')) {
             $args_ = $push.Groups[1].Value
-            if ($args_ -match '(?i)\s--(all|mirror)\b') {
-                Answer 'deny' 'CLAUDE.md, Git: «git push --all/--mirror» subiría las ramas de la historia antigua. Se empuja sólo la rama de la tarea.'
-            }
-            if ($args_ -match '(?i)[\s:+](refs/heads/)?(main|master)(\s|$)') {
-                Answer 'deny' 'CLAUDE.md, Git: a main no se empuja; se empuja la rama de la tarea y se abre una PR.'
-            }
-            if ($args_ -match '(?i)(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+[\w/.-]+)') {
-                Answer 'ask' 'CLAUDE.md, Git: empujar a la fuerza reescribe historia publicada; sólo si Javier lo pide.'
-            }
-            if ($args_ -match '(?i)(\s--delete\b|\s-d\b|\s:[\w/.-]+)') {
-                Answer 'ask' 'CLAUDE.md, Git: borrar una rama remota sólo si Javier lo pide.'
-            }
             # Lo que se empuja no puede traer la historia antigua.
             $tokens = @($args_ -split '\s+' | Where-Object { $_ -and $_ -notmatch '^-' })
             $refs = @($tokens | Select-Object -Skip 1 | ForEach-Object { ($_ -split ':')[0].TrimStart('+') } | Where-Object { $_ })
@@ -124,9 +112,6 @@ try {
             Answer 'deny' 'CLAUDE.md, Git: la main local de este checkout es de la historia antigua. Usa origin/main (git fetch origin; git switch -c <rama> origin/main).'
         }
         if ($scan -match '(?i)\bgh\s+pr\s+merge\b') {
-            if ($scan -match '(?i)(\s-d\b|--delete-branch)') {
-                Answer 'ask' 'CLAUDE.md, Git: las ramas no se borran sin preguntar a Javier; fusiona sin --delete-branch.'
-            }
             Note 'CLAUDE.md, Git: sólo fusiona la sesión de orquestación, y sólo sus PR (D-139), con la batería en verde y la revisión independiente sin bloqueos; un carril no fusiona. Se le cuenta a Javier.'
         }
         # Nombres vetados en lo que se publica: el texto de la orden y los ficheros de mensaje.
@@ -241,9 +226,6 @@ try {
         }
         $rel = $abs.Substring($root.Length).TrimStart('/')
 
-        if ($text -match $secretPattern) {
-            Answer 'deny' 'CLAUDE.md, Código: eso parece un secreto (clave privada o token). Ninguno en código ni en configuración.'
-        }
         if (Test-BannedName $text) {
             Answer 'deny' 'CLAUDE.md, Nombres: ese texto lleva un nombre que no se escribe en este repositorio público (el ERP original es «Trench»; su vertical financiera, «FinancialDetail»). Si es la palabra común, usa otra.'
         }
