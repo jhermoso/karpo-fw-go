@@ -193,3 +193,17 @@ func TestRouteHandler_MuxGuardPanicsOnAnUnregisteredPattern(t *testing.T) {
 		t.Errorf("building ran routes: %v", h.patterns)
 	}
 }
+
+func TestRouteHandler_MuxGuardIgnoresSpacingInTheRegistration(t *testing.T) {
+	var h hits
+	mux := http.NewServeMux()
+	h.handle(mux, "GET  /api/v1/carriers/{id}", http.StatusOK)
+	h.handle(mux, "GET	/api/v1/carriers/export", http.StatusOK)
+	get := mcp.RouteHandler(mcp.Route{Method: "GET", Pattern: "/api/v1/carriers/{id}", Target: mux, Mux: mux})
+	if res, err := get(context.Background(), args(t, `{"id":"7"}`)); err != nil || res.IsError {
+		t.Errorf("id 7: %+v, %v", res, err)
+	}
+	h.patterns = nil
+	res, err := get(context.Background(), args(t, `{"id":"export"}`))
+	wantNotFound(t, "id export", &h, res, err)
+}

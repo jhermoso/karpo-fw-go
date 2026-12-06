@@ -29,8 +29,9 @@ type Route struct {
 	// IdempotencyArg es, si se da, el nombre del argumento que viaja como cabecera Idempotency-Key
 	// y no como parte de la query ni del cuerpo.
 	IdempotencyArg string
-	// Mux es, si se da, el mux en el que está registrada la ruta con Method + " " + Pattern
-	// (normalmente el mismo que hay detrás de Target). Antes de llamar a Target, RouteHandler
+	// Mux es, si se da, el mux en el que está registrada la ruta con Method + " " + Pattern, y tiene
+	// que ser el que decide la ruta de toda petición que recibe Target: si Target tiene otro mux por
+	// encima con rutas propias, o reescribe la ruta, la guarda no ve lo que se ejecuta. Antes de llamar a Target, RouteHandler
 	// comprueba que Mux lleva la petición a ese patrón; si la lleva a otro (el valor de un comodín
 	// coincide con una ruta literal) o a ninguno, contesta el 404 del framework sin llamar a nada.
 	// Se compara con Mux y no con Target porque Target suele estar envuelto (Authorize, trazas): con
@@ -174,7 +175,7 @@ func RouteHandler(route Route) ToolHandler {
 
 		rec := &recorder{header: http.Header{}}
 		if route.Mux != nil {
-			if _, matched := route.Mux.Handler(req); matched != registered {
+			if _, matched := route.Mux.Handler(req); !samePattern(matched, registered) {
 				distribution.WriteError(rec, req, domain.ErrNotFound)
 				return route.convert(rec)
 			}
@@ -182,6 +183,12 @@ func RouteHandler(route Route) ToolHandler {
 		route.Target.ServeHTTP(rec, req)
 		return route.convert(rec)
 	}
+}
+
+// samePattern compara el patrón que devuelve el mux (tal como se registró) con el de la ruta: igual
+// salvo por los espacios entre el método y la ruta ("GET  /a" o "GET	/a" son "GET /a").
+func samePattern(matched, registered string) bool {
+	return strings.Join(strings.Fields(matched), " ") == registered
 }
 
 // checkMux comprueba al construir que Mux tiene la ruta registrada tal cual. La sonda lleva en
@@ -205,7 +212,7 @@ func (route Route) checkMux(segments []string, registered string) {
 	if err != nil {
 		panic(fmt.Sprintf("mcp: route %s: %v", registered, err))
 	}
-	if _, matched := route.Mux.Handler(req); matched != registered {
+	if _, matched := route.Mux.Handler(req); !samePattern(matched, registered) {
 		panic(fmt.Sprintf("mcp: route %s is not registered as such in its mux (it matches %q)", registered, matched))
 	}
 }

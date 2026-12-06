@@ -198,14 +198,20 @@ basta para evitarlo: el validador no tiene `not` ni `pattern`, y quien genera el
 las rutas escritas a mano del mismo `mux`.
 
 **La guarda es `Route.Mux`:** el `*http.ServeMux` en el que la ruta está registrada como
-`Method + " " + Pattern`, normalmente el que hay detrás de `Target`. Con él:
+`Method + " " + Pattern`. **Tiene que ser el mux que decide la ruta de toda petición que recibe
+`Target`:** si `Target` tiene otro mux por encima con rutas propias (un `parent.Handle("/api/", api)`
+con un literal en `parent`), o reescribe la ruta (`StripPrefix`), la guarda no ve lo que se ejecuta.
+Con él:
 
 - antes de llamar a `Target`, `RouteHandler` pregunta a `Mux.Handler(r)` qué patrón casa; si no es
   exactamente el de la ruta (un literal, otro patrón o ninguno), el resultado es el 404 del
   framework (`isError`, `HTTP 404 …`) y **no se ejecuta ninguna ruta**;
 - al construir, entra en pánico si el `mux` no tiene la ruta registrada tal cual (con método, sin
-  host, con los mismos nombres de comodín) o si el patrón no es una ruta limpia (segmento vacío,
-  `.` o `..`).
+  host, con los mismos nombres de comodín y la misma grafía: un literal escapado en el registro,
+  `caf%C3%A9`, no es `café`; los espacios entre método y ruta sí dan igual) o si el patrón no es
+  una ruta limpia (segmento vacío, `.` o `..`). Por eso las herramientas se construyen **después**
+  de registrar las rutas REST en el `mux`. Una ruta literal registrada más tarde sí se detecta: la
+  comprobación se repite en cada llamada.
 
 Se pasa el `mux` aparte y no se deduce de `Target` porque `Target` suele estar envuelto
 (`Authorize`, trazas): deducirlo dejaría la guarda sin efecto y sin aviso. Es opcional para no
