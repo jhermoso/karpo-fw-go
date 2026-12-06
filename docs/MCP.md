@@ -27,7 +27,8 @@ registry, err := mcp.NewRegistry(
             "type": "object", "additionalProperties": false, "required": []string{"id"},
             "properties": map[string]any{"id": map[string]any{"type": "string", "format": "uuid"}},
         },
-        Handler: mcp.RouteHandler(mcp.Route{Method: "GET", Pattern: "/api/v1/carriers/{id}", Target: protected}),
+        // protected es api (el *http.ServeMux de la REST) detrás de su autorización; Mux es la guarda.
+        Handler: mcp.RouteHandler(mcp.Route{Method: "GET", Pattern: "/api/v1/carriers/{id}", Target: protected, Mux: api}),
     },
 )
 // err != nil: el catálogo está mal formado y la aplicación no debe arrancar.
@@ -160,8 +161,9 @@ Motivos de rechazo: `unknown`, `required`, `type`, `enum`, con la ruta del argum
 
 ## Herramienta sobre una ruta (`RouteHandler`)
 
-`mcp.RouteHandler(mcp.Route{Method, Pattern, Target, IdempotencyArg})` devuelve el manejador de
-una herramienta que llama en memoria a `Target`.
+`mcp.RouteHandler(mcp.Route{Method, Pattern, Target, IdempotencyArg, Mux})` devuelve el manejador
+de una herramienta que llama en memoria a `Target`. Métodos: `GET`, `POST`, `PUT`, `PATCH` y
+`DELETE`.
 
 - **Ruta.** Los argumentos que se llaman como un comodín de `Pattern` van a la ruta, escapados.
   Un comodín ausente, vacío, `.` o `..` es un resultado `isError` (motivo `type`) y no se llama a
@@ -170,7 +172,9 @@ una herramienta que llama en memoria a `Target`.
   unida por comas. **Una lista vacía deja la clave presente y vacía (`?ids=`); `null` o la ausencia
   la omiten.** Un objeto, o una lista con un elemento que contiene una coma, no pueden viajar:
   `isError` con motivo `type`.
-- **`POST` y `PUT`.** El resto es el cuerpo JSON, sin transformar: un `null` viaja como `null`.
+- **`DELETE`.** Como `GET`: el resto va a la query, y no lleva cuerpo.
+- **`POST`, `PUT` y `PATCH`.** El resto es el cuerpo JSON, sin transformar: un `null` viaja como
+  `null`.
 - **`IdempotencyArg`**, si se da, viaja como cabecera `Idempotency-Key` y no en el cuerpo.
 - **Contexto y cabeceras.** La petición hereda el contexto de la llamada (autorización, actor,
   correlación, idioma). De las cabeceras de la petición MCP sólo se copian `Accept-Language` y
@@ -181,16 +185,39 @@ una herramienta que llama en memoria a `Target`.
   como texto. 5xx, 3xx, un 2xx que no es JSON o una respuesta que pasa del tope: un error del
   manejador (isError con la correlación, y la causa al log).
 
-Una `Route` mal formada (método que no es `GET`, `POST` o `PUT`, sin `Target`, patrón que no es
-una ruta que empieza por una sola `/`, comodín que no ocupa un segmento entero, `{$}` o `{x...}`)
-es un error de programación: `RouteHandler` entra en pánico al construir, como `http.ServeMux` al
+Una `Route` mal formada (método que no es uno de los cinco, sin `Target`, patrón que no es una ruta
+que empieza por una sola `/`, comodín que no ocupa un segmento entero, `{$}` o `{x...}`) es un
+error de programación: `RouteHandler` entra en pánico al construir, como `http.ServeMux` al
 registrar un patrón inválido.
 
 **El valor de un comodín puede coincidir con una ruta literal del destino.** Una herramienta sobre
-`GET /api/v1/carriers/{id}` llamada con `id: "export"` ejecuta `GET /api/v1/carriers/export` si esa
-ruta existe: el `mux` prefiere el literal. No cambia el método ni la autorización (es la de quien
-llama), pero la herramienta ejecuta otra ruta. Se evita en el esquema de la herramienta: un `enum`,
-o validar el identificador en el manejador de la aplicación antes de delegar en `RouteHandler`.
+`GET /api/v1/carriers/{id}` llamada con `id: "export"` ejecutaría `GET /api/v1/carriers/export` si
+esa ruta existe: el `mux` prefiere el literal. No cambia el método ni la autorización (es la de
+quien llama), pero la herramienta ejecutaría una operación que nadie expuso por MCP. El esquema no
+basta para evitarlo: el validador no tiene `not` ni `pattern`, y quien genera el esquema no conoce
+las rutas escritas a mano del mismo `mux`.
+
+**La guarda es `Route.Mux`:** el `*http.ServeMux` en el que la ruta está registrada como
+`Method + " " + Pattern`. **Tiene que ser el mux que decide la ruta de toda petición que recibe
+`Target`:** si `Target` tiene otro mux por encima con rutas propias (un `parent.Handle("/api/", api)`
+con un literal en `parent`), o reescribe la ruta (`StripPrefix`), la guarda no ve lo que se ejecuta.
+Con él:
+
+- antes de llamar a `Target`, `RouteHandler` pregunta a `Mux.Handler(r)` qué patrón casa; si no es
+  exactamente el de la ruta (un literal, otro patrón o ninguno), el resultado es el 404 del
+  framework (`isError`, `HTTP 404 …`) y **no se ejecuta ninguna ruta**;
+- al construir, entra en pánico si el `mux` no tiene la ruta registrada tal cual (con método, sin
+  host, con los mismos nombres de comodín y la misma grafía: un literal escapado en el registro,
+  `caf%C3%A9`, no es `café`; los espacios entre método y ruta sí dan igual) o si el patrón no es
+  una ruta limpia (segmento vacío, `.` o `..`). Por eso las herramientas se construyen **después**
+  de registrar las rutas REST en el `mux`. Una ruta literal registrada más tarde sí se detecta: la
+  comprobación se repite en cada llamada.
+
+Se pasa el `mux` aparte y no se deduce de `Target` porque `Target` suele estar envuelto
+(`Authorize`, trazas): deducirlo dejaría la guarda sin efecto y sin aviso. Es opcional para no
+romper a quien ya usa `Route`; **una aplicación debe darlo siempre**. La ruta que construye
+`RouteHandler` está siempre limpia (los comodines van escapados; `.` y `..` se rechazan), así que
+una barra final o un `..` no se pueden colar desde los argumentos.
 
 ### Observación
 
