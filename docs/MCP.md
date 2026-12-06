@@ -241,7 +241,8 @@ responde con `Respond` o `WriteError`.
 `distribution.Authorize(authn, resolver, opts...)`:
 
 - `WithChallenge(valor)` fija la cabecera `WWW-Authenticate` de los 401 (por omisión, `Bearer`).
-  `mcp.Challenge(url)` da `Bearer resource_metadata="<url>"`.
+  `mcp.Challenge(url)` da `Bearer resource_metadata="<url>"`; para anunciar scopes,
+  `mcp.ProtectedResource.Challenge()` (abajo).
 - Si el autenticador falla **sin** que sea un error de credenciales
   (`errors.Is(err, domain.ErrUnauthorized)` es falso: su fuente de claves o de usuarios no
   responde), la respuesta es **503 con `Retry-After: 5` y sin `WWW-Authenticate`**, con el mismo
@@ -256,6 +257,36 @@ autorización denegada o indeterminada en `/mcp` es un 403 o un 503 HTTP, no un 
 `mcp.ResourceMetadata(resource, authorizationServers...)` sirve
 `{"resource", "authorization_servers", "bearer_methods_supported": ["header"]}` con
 `Cache-Control: public, max-age=300`. Quien monta decide las rutas.
+
+#### Scopes anunciados (`ProtectedResource`)
+
+`mcp.ProtectedResource{Resource, MetadataURL, AuthorizationServers, Scopes}` describe el recurso una
+sola vez. Así el desafío del 401 y los metadatos no pueden anunciar listas distintas:
+
+```go
+pr := mcp.ProtectedResource{
+    Resource:             "https://erp.example/mcp",
+    MetadataURL:          "https://erp.example/.well-known/oauth-protected-resource/mcp",
+    AuthorizationServers: []string{issuer},
+    Scopes:               []string{"karpo-mcp"},
+}
+auth := distribution.Authorize(authenticator, resolver, distribution.WithChallenge(pr.Challenge()))
+mux.Handle("GET /.well-known/oauth-protected-resource/mcp", pr.Metadata())
+```
+
+- `pr.Challenge()` da `Bearer resource_metadata="<url>", scope="karpo-mcp"` (RFC 6750, sección 3);
+  con varios scopes, separados por un espacio.
+- `pr.Metadata()` añade `"scopes_supported": ["karpo-mcp"]` a los metadatos.
+- **Sin scopes** (`nil` o vacía), los dos dan los mismos bytes que `mcp.Challenge` y
+  `mcp.ResourceMetadata`, que ahora delegan en `ProtectedResource`. No aparece
+  `"scopes_supported": []`.
+- Un scope que no sea un `scope-token` (RFC 6749, sección 3.3: ASCII visible sin espacio, `"` ni
+  `\`), o uno repetido, provoca un **pánico** en `Challenge` y `Metadata`, igual que una ruta mal
+  formada en `RouteHandler`. Así un scope no válido nunca llega a la cabecera.
+- El cuerpo de `Metadata` se fija al llamarla: cambiar la lista después no lo cambia.
+- **Anunciar no es exigir.** El framework no comprueba el scope del token ni contesta
+  `insufficient_scope`. Sirve para que un cliente MCP que sigue la norma pida el scope, por ejemplo
+  uno opcional del que el servidor de autorización saca la audiencia del token.
 
 ### Verificador JWKS (`jwksauth`)
 
