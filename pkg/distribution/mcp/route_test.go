@@ -327,7 +327,7 @@ func TestRouteHandler_Conversion(t *testing.T) {
 func TestRouteHandler_PanicsOnAMalformedRoute(t *testing.T) {
 	target := http.NewServeMux()
 	for name, route := range map[string]mcp.Route{
-		"DELETE":             {Method: "DELETE", Pattern: "/a", Target: target},
+		"TRACE":              {Method: "TRACE", Pattern: "/a", Target: target},
 		"no method":          {Pattern: "/a", Target: target},
 		"lowercase method":   {Method: "get", Pattern: "/a", Target: target},
 		"no target":          {Method: "GET", Pattern: "/a"},
@@ -355,7 +355,7 @@ func TestRouteHandler_PanicsOnAMalformedRoute(t *testing.T) {
 			mcp.RouteHandler(route)
 		}()
 	}
-	for _, m := range []string{"GET", "POST", "PUT"} {
+	for _, m := range []string{"GET", "POST", "PUT", "PATCH", "DELETE"} {
 		mcp.RouteHandler(mcp.Route{Method: m, Pattern: "/a/{id}/b/{other}", Target: target})
 	}
 }

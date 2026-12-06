@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/jhermoso/karpo-fw-go/pkg/distribution"
+	"github.com/jhermoso/karpo-fw-go/pkg/domain"
 )
 
 // MaxRouteResponse es el tope de la respuesta de una ruta que RouteHandler captura.
@@ -18,7 +19,7 @@ const MaxRouteResponse = 8 << 20
 
 // Route describe una ruta HTTP de la aplicación que una herramienta ejecuta en memoria.
 type Route struct {
-	// Method es GET, POST o PUT.
+	// Method es GET, POST, PUT, PATCH o DELETE.
 	Method string
 	// Pattern es la ruta, con comodines de un segmento: "/api/v1/carriers/{id}".
 	Pattern string
@@ -28,6 +29,13 @@ type Route struct {
 	// IdempotencyArg es, si se da, el nombre del argumento que viaja como cabecera Idempotency-Key
 	// y no como parte de la query ni del cuerpo.
 	IdempotencyArg string
+	// Mux es, si se da, el mux en el que está registrada la ruta con Method + " " + Pattern
+	// (normalmente el mismo que hay detrás de Target). Antes de llamar a Target, RouteHandler
+	// comprueba que Mux lleva la petición a ese patrón; si la lleva a otro (el valor de un comodín
+	// coincide con una ruta literal) o a ninguno, contesta el 404 del framework sin llamar a nada.
+	// Se compara con Mux y no con Target porque Target suele estar envuelto (Authorize, trazas): con
+	// el dato explícito, la guarda está o no está a la vista.
+	Mux *http.ServeMux
 }
 
 // RouteHandler devuelve el manejador de una herramienta que llama en memoria a una ruta: así la
@@ -37,7 +45,10 @@ type Route struct {
 //   - Los argumentos que se llaman como un comodín de Pattern van a la ruta. Con GET, el resto va a
 //     la query: un texto tal cual, un número o un booleano con su forma JSON y una lista unida por
 //     comas; una lista vacía deja la clave presente y vacía (?ids=), y null o la ausencia la omiten.
-//     Con POST y PUT, el resto es el cuerpo JSON, sin transformar (un null viaja como null).
+//     DELETE reparte como GET y no lleva cuerpo. Con POST, PUT y PATCH, el resto es el cuerpo JSON,
+//     sin transformar (un null viaja como null).
+//   - Con Route.Mux, la petición sólo llega a Target si Mux la lleva al patrón de la ruta; si no,
+//     el resultado es el 404 del framework (IsError) y no se ejecuta ninguna ruta.
 //   - La petición hereda el contexto (autorización, actor, correlación, idioma) y de las cabeceras
 //     de la llamada sólo copia Accept-Language y X-Correlation-ID; nunca Authorization. No escribe
 //     en el registro de Observe de la petición exterior (distribution.WithoutObservation).
@@ -46,13 +57,15 @@ type Route struct {
 //     un error, que el servidor convierte en un isError con la correlación y deja en el log.
 //
 // Una Route mal formada es un error de programación: RouteHandler entra en pánico al construir,
-// como http.ServeMux al registrar un patrón inválido.
+// como http.ServeMux al registrar un patrón inválido. Con Mux, también si el patrón tiene un
+// segmento vacío, "." o "..", o si Mux no lo tiene registrado tal cual.
 func RouteHandler(route Route) ToolHandler {
 	switch route.Method {
-	case http.MethodGet, http.MethodPost, http.MethodPut:
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
 	default:
-		panic(fmt.Sprintf("mcp: route method %q must be GET, POST or PUT", route.Method))
+		panic(fmt.Sprintf("mcp: route method %q must be GET, POST, PUT, PATCH or DELETE", route.Method))
 	}
+	inQuery := route.Method == http.MethodGet || route.Method == http.MethodDelete
 	if route.Target == nil {
 		panic("mcp: route " + route.Pattern + " has no target")
 	}
@@ -73,6 +86,10 @@ func RouteHandler(route Route) ToolHandler {
 			panic(fmt.Sprintf("mcp: route pattern %q has an invalid wildcard %q", route.Pattern, seg))
 		}
 		wildcards[name] = true
+	}
+	registered := route.Method + " " + route.Pattern
+	if route.Mux != nil {
+		route.checkMux(segments, registered)
 	}
 
 	return func(ctx context.Context, call Call) (Result, error) {
@@ -116,7 +133,7 @@ func RouteHandler(route Route) ToolHandler {
 		}
 
 		var body []byte
-		if route.Method == http.MethodGet {
+		if inQuery {
 			query := url.Values{}
 			for name, raw := range rest {
 				if isNull(raw) {
@@ -156,8 +173,40 @@ func RouteHandler(route Route) ToolHandler {
 		}
 
 		rec := &recorder{header: http.Header{}}
+		if route.Mux != nil {
+			if _, matched := route.Mux.Handler(req); matched != registered {
+				distribution.WriteError(rec, req, domain.ErrNotFound)
+				return route.convert(rec)
+			}
+		}
 		route.Target.ServeHTTP(rec, req)
 		return route.convert(rec)
+	}
+}
+
+// checkMux comprueba al construir que Mux tiene la ruta registrada tal cual. La sonda lleva en
+// cada comodín su propio nombre entre llaves: ninguna ruta literal puede contener una llave, así
+// que sólo casa el patrón de la herramienta (o uno más general, que se rechaza igual).
+// El patrón tiene que estar limpio: con un segmento vacío, "." o "..", el mux contestaría una
+// redirección y no la ruta.
+func (route Route) checkMux(segments []string, registered string) {
+	probe := make([]string, len(segments))
+	for i, seg := range segments {
+		if seg == "." || seg == ".." || (seg == "" && i > 0 && i < len(segments)-1) {
+			panic(fmt.Sprintf("mcp: route pattern %q must be a clean path to be checked against its mux", route.Pattern))
+		}
+		if _, ok := wildcard(seg); ok {
+			probe[i] = url.PathEscape(seg)
+			continue
+		}
+		probe[i] = seg
+	}
+	req, err := http.NewRequest(route.Method, strings.Join(probe, "/"), nil)
+	if err != nil {
+		panic(fmt.Sprintf("mcp: route %s: %v", registered, err))
+	}
+	if _, matched := route.Mux.Handler(req); matched != registered {
+		panic(fmt.Sprintf("mcp: route %s is not registered as such in its mux (it matches %q)", registered, matched))
 	}
 }
 
