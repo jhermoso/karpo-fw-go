@@ -233,7 +233,8 @@ autorización denegada o indeterminada en `/mcp` es un 403 o un 503 HTTP, no un 
 ### Verificador JWKS (`jwksauth`)
 
 `jwksauth.New(Config{Issuer, Audience, JWKSURL, …})` y `Verify(ctx, token)` devuelven **sólo**
-(emisor, sujeto). Asociar esa identidad a un usuario o a un principal es cosa de la aplicación.
+(emisor, sujeto). Asociar esa identidad a un usuario es cosa de la aplicación; a un principal de
+servicio, de `ServiceAuthenticator` (abajo).
 
 1. **Algoritmo fijo `RS256`.** `none`, `HS*` (incluido un HS256 firmado con la clave pública) y
    cualquier otro se rechazan antes de leer el JWKS.
@@ -265,13 +266,29 @@ desconocido. Si el emisor retira una clave sin publicar otra, sus tokens siguen 
 proceso hasta que llegue un `kid` nuevo o se reinicie. `exp` y `nbf` se comparan en segundos, sin
 desbordamiento: un `exp` enorme («no caduca») vale, y un `nbf` enorme se rechaza.
 
+### Principal de servicio (`jwksauth.ServiceAuthenticator`)
+
+`jwksauth.NewServiceAuthenticator(v.Verify, ServiceConfig{TokenSubject, Subject, Name})` es un
+`authz.Authenticator` para los tokens de una cuenta de servicio (por ejemplo, la de un cliente con
+*client credentials* en Keycloak):
+
+- Si el verificador falla, devuelve **su error tal cual**: `Authorize` contesta 401 o 503 según sea.
+- Si el token vale y su `sub` es **exactamente** `TokenSubject`, devuelve
+  `authz.Principal{Subject, Name, Kind: authz.Service}`. Los permisos no son suyos: los da el
+  resolutor (`authorization.Options{ServicePrincipals: …}`).
+- Un token válido con otro `sub` es `authz.ErrInvalidCredentials` (401).
+
+`TokenSubject` es obligatorio y no admite espacios alrededor; un `Subject` cero o un `Name` vacío
+también son error al construir. El mismo emisor y la misma audiencia pueden firmar los tokens de
+las personas, y sin esa comprobación cualquiera de ellos tendría los permisos del servicio: no hay
+forma de aceptar cualquier sujeto. Un autenticador es una cuenta de servicio.
+
 ## Límites
 
 - **Sin clientes MCP de navegador.** `distribution.CORSOrigins` no admite en la consulta previa
   las cabeceras `MCP-Protocol-Version`, `Mcp-Method` ni `Mcp-Name`, ni expone `WWW-Authenticate`.
 - Sin recursos, *prompts*, SSE, suscripciones, paginación ni introspección RFC 7662.
 - `2024-11-05` no se habla.
-- Asociar un token externo a un principal de servicio no está en el framework.
 
 Cada revisión nueva del protocolo es trabajo de este paquete. Sus tipos están aislados
 (`protocol.go`, `legacy.go`, `stateless.go`): quien registra herramientas sólo ve `Tool`, `Call`,
