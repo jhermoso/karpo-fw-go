@@ -97,6 +97,7 @@ func TestNewServiceAuthenticator_Config(t *testing.T) {
 		"padded token subject": func(c *jwksauth.ServiceConfig) { c.TokenSubject = " service-account-1" },
 		"zero subject":         func(c *jwksauth.ServiceConfig) { c.Subject = domain.UUID{} },
 		"empty name":           func(c *jwksauth.ServiceConfig) { c.Name = " " },
+		"padded name":          func(c *jwksauth.ServiceConfig) { c.Name = "mcp-client " },
 	}
 	for name, change := range cases {
 		cfg := serviceConfig()

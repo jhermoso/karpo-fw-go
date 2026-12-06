@@ -9,7 +9,8 @@ import (
 	"github.com/jhermoso/karpo-fw-go/pkg/domain"
 )
 
-// VerifyFunc verifica un token como Verifier.Verify; la implementación habitual es v.Verify.
+// VerifyFunc verifica un token como Verifier.Verify; la implementación habitual es v.Verify. Tiene
+// que aceptar un solo emisor: ServiceAuthenticator compara el sujeto, no el emisor.
 type VerifyFunc func(ctx context.Context, token string) (Identity, error)
 
 // ServiceConfig configura un ServiceAuthenticator. Todos los campos son obligatorios.
@@ -43,8 +44,8 @@ func NewServiceAuthenticator(verify VerifyFunc, cfg ServiceConfig) (*ServiceAuth
 		return nil, errors.New("jwksauth: service authenticator needs the exact token subject of the service account")
 	case cfg.Subject.IsZero():
 		return nil, errors.New("jwksauth: service authenticator needs the principal subject")
-	case strings.TrimSpace(cfg.Name) == "":
-		return nil, errors.New("jwksauth: service authenticator needs the principal name")
+	case cfg.Name == "" || strings.TrimSpace(cfg.Name) != cfg.Name:
+		return nil, errors.New("jwksauth: service authenticator needs the principal name, without surrounding spaces")
 	}
 	return &ServiceAuthenticator{verify: verify, cfg: cfg}, nil
 }
