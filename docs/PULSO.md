@@ -10,7 +10,7 @@ Actualizado: 2026-12-07 · por: Orquestador Karpo Go · commit: 73b0cb0
 ## En curso
 - Ninguno en este repositorio
 ## Falta, por orden
-1. Firmar los tags (de v0.1.0 a v0.5.0 son anotados sin firma) — necesita la clave de Javier
+1. Firmar los tags (ninguna de las cinco etiquetas está firmada; v0.1.0 es ligera) — necesita la clave de Javier
 2. Texto de LICENSE a GPL-2.0-or-later — el README ya lo declara; previsto con el primer tag firmado
 3. Registro de decisiones comunes (D-n, `docs/DECISIONES-COMUNES.md` del ERP) — responsabilidad que hereda el orquestador nuevo
 ## Espera a Javier
