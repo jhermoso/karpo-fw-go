@@ -301,6 +301,8 @@ servicio, de `ServiceAuthenticator` (abajo).
    cualquier otro se rechazan antes de leer el JWKS.
 2. **Clave por `kid`, sólo del `JWKSURL` configurado.** `jku`, `jwk` y `x5u` de la cabecera se
    ignoran. Sólo `kty: RSA`, `use: sig` si viene, `alg: RS256` si viene, módulo de 2048 bits o más.
+   Una cabecera con `crit` (RFC 7515, sección 4.1.11) se rechaza, con cualquier valor: el
+   verificador no entiende ninguna extensión crítica (desde v0.5.2).
    El cliente por omisión no sigue redirecciones.
 3. **Claims.** `iss` exacto; `aud` (texto o lista) contiene `Audience`; `exp` obligatorio; `nbf` si
    viene; desfase acotado por `Skew` (1 min); `sub` no vacío.
