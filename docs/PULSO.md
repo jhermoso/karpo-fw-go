@@ -16,9 +16,6 @@ Actualizado: 2026-12-07 · por: Orquestador Karpo Go · commit: 73b0cb0
 ## Espera a Javier
 - Clave de firma para los tags
 - Definir dónde va la extensibilidad (D-12 y D-16 fijan el qué; `docs/EXTENSIBILIDAD.md` sigue sin implementar)
-## Avisos
-- Los cambios de la API pública se anuncian en `docs/NOTAS-DE-VERSION.md` (ya recoge v0.4.0 y v0.5.0); se avisa a Theros y al ERP con cada etiqueta
-- CI de GitHub sigue bloqueada: se fusiona con las pruebas locales en verde y una revisión independiente
 ## Demo
 - `examples/parties`: contexto completo con cambio en caliente y telemetría. `go test ./examples/...`
 - Pruebas contra motores reales: `./integration/run.ps1 -Slot 70 -Down` (unos minutos)
