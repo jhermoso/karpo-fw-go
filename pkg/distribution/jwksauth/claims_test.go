@@ -54,6 +54,11 @@ func TestVerify_ClaimNamesAreExact(t *testing.T) {
 		"Nbf":                    `{` + base + `,"sub":"svc","Nbf":1}`,
 		"Typ":                    `{` + base + `,"sub":"svc","TYP":"Bearer"}`,
 		"unknown claim repeated": `{` + base + `,"sub":"svc","x":1,"x":2}`,
+		"escaped Sub":            `{` + base + `,"\u0053ub":"svc"}`,
+		"escaped sub repeated":   `{` + base + `,"sub":"otro","s\u0075b":"svc"}`,
+		"exp repeated":           fmt.Sprintf(`{"iss":%q,"aud":%q,"exp":1,"exp":%d,"sub":"svc"}`, issuer, audience, exp),
+		"nbf repeated":           `{` + base + `,"sub":"svc","nbf":1,"nbf":2}`,
+		"typ repeated":           `{` + base + `,"sub":"svc","typ":"ID","typ":"Bearer"}`,
 		"not an object":          `["sub"]`,
 	}
 	for name, claims := range bad {
@@ -63,11 +68,14 @@ func TestVerify_ClaimNamesAreExact(t *testing.T) {
 
 	// Lo mismo en la cabecera: alg, kid y typ sólo con su nombre exacto.
 	badHeaders := map[string]string{
-		"Alg":          `{"alg":"none","Alg":"RS256","kid":"a"}`,
-		"ALG alone":    `{"ALG":"RS256","kid":"a"}`,
-		"kid repeated": `{"alg":"RS256","kid":"z","kid":"a"}`,
-		"Kid":          `{"alg":"RS256","Kid":"a"}`,
-		"Typ":          `{"alg":"RS256","kid":"a","typ":"JWT","Typ":"other"}`,
+		"Alg":                  `{"alg":"none","Alg":"RS256","kid":"a"}`,
+		"ALG alone":            `{"ALG":"RS256","kid":"a"}`,
+		"kid repeated":         `{"alg":"RS256","kid":"z","kid":"a"}`,
+		"Kid":                  `{"alg":"RS256","Kid":"a"}`,
+		"Typ":                  `{"alg":"RS256","kid":"a","typ":"JWT","Typ":"other"}`,
+		"kid with Kelvin sign": `{"alg":"RS256","\u212Aid":"a"}`,
+		"unknown repeated":     `{"alg":"RS256","kid":"a","jku":"x","jku":"y"}`,
+		"not an object":        `["alg"]`,
 	}
 	for name, h := range badHeaders {
 		_, err := v.Verify(context.Background(), signRaw(keyA, h, good))

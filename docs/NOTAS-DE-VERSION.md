@@ -13,8 +13,10 @@ token firmado por el emisor configurado con `{"sub":"otro","Sub":"<sub esperado>
 en la cabecera, `alg`, `kid` y `typ`. Afectaba a `Verify`, a `NewServiceAuthenticator` y a todo
 principal enlazado por (`iss`, `sub`).
 
-Ahora el token se rechaza (credenciales no válidas, 401) si un miembro se repite o si sólo difiere
-de un nombre registrado en la caja. Un token bien formado no cambia. Petición de Theros.
+Ahora el token se rechaza (credenciales no válidas, 401) si un miembro se repite, aunque no sea un
+nombre registrado, o si sólo difiere de un nombre registrado en la caja o en el plegado Unicode
+(`ſub`, `Kid` con el signo Kelvin). Un token sin miembros repetidos y con los nombres registrados
+exactos no cambia. Petición de Theros.
 
 ## v0.5.0
 
