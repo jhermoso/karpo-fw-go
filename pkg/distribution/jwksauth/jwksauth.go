@@ -116,9 +116,10 @@ func invalid(reason string) error {
 }
 
 type header struct {
-	Alg string  `json:"alg"`
-	Kid string  `json:"kid"`
-	Typ *string `json:"typ"`
+	Alg  string          `json:"alg"`
+	Kid  string          `json:"kid"`
+	Typ  *string         `json:"typ"`
+	Crit json.RawMessage `json:"crit"`
 }
 
 type claims struct {
@@ -180,6 +181,12 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 	if h.Kid == "" {
 		return Identity{}, invalid("missing key id")
 	}
+	// crit (RFC 7515, sección 4.1.11) nombra extensiones que quien verifica tiene que entender; el
+	// verificador no entiende ninguna, así que un crit presente, con cualquier valor (incluido null o
+	// una lista vacía, que la norma tampoco admite), rechaza el token.
+	if h.Crit != nil {
+		return Identity{}, invalid("unsupported critical header")
+	}
 	sig, err := b64.DecodeString(parts[2])
 	if err != nil {
 		return Identity{}, invalid("malformed signature")
@@ -235,7 +242,7 @@ func contains(list []string, s string) bool {
 // (con el plegado de strings.EqualFold, que incluye «ſ» por «s» o «K» por «k») y, si uno se repite,
 // se queda con el último; por eso decode los comprueba antes con exactNames.
 var (
-	headerNames = []string{"alg", "kid", "typ"}
+	headerNames = []string{"alg", "kid", "typ", "crit"}
 	claimNames  = []string{"iss", "sub", "aud", "exp", "nbf", "typ"}
 )
 

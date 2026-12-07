@@ -298,7 +298,9 @@ mux.Handle("GET /.well-known/oauth-protected-resource/mcp", pr.Metadata())
 servicio, de `ServiceAuthenticator` (abajo).
 
 1. **Algoritmo fijo `RS256`.** `none`, `HS*` (incluido un HS256 firmado con la clave pública) y
-   cualquier otro se rechazan antes de leer el JWKS.
+   cualquier otro se rechazan antes de leer el JWKS. También una cabecera con `crit` (RFC 7515,
+   sección 4.1.11), con cualquier valor: el verificador no entiende ninguna extensión crítica
+   (desde v0.5.2).
 2. **Clave por `kid`, sólo del `JWKSURL` configurado.** `jku`, `jwk` y `x5u` de la cabecera se
    ignoran. Sólo `kty: RSA`, `use: sig` si viene, `alg: RS256` si viene, módulo de 2048 bits o más.
    El cliente por omisión no sigue redirecciones.
