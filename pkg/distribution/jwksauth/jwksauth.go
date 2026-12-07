@@ -9,6 +9,7 @@
 package jwksauth
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/rsa"
@@ -165,7 +166,7 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 		return Identity{}, invalid("malformed token")
 	}
 	var h header
-	if err := decode(parts[0], &h); err != nil {
+	if err := decode(parts[0], &h, headerNames...); err != nil {
 		return Identity{}, invalid("malformed header")
 	}
 	// Algoritmo fijo: fuera none, HS* (la confusión de algoritmos con la clave pública) y el resto.
@@ -192,7 +193,7 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 		return Identity{}, invalid("invalid signature")
 	}
 	var c claims
-	if err := decode(parts[1], &c); err != nil {
+	if err := decode(parts[1], &c, claimNames...); err != nil {
 		return Identity{}, invalid("malformed claims")
 	}
 	// Se compara en segundos y en coma flotante: un exp o un nbf enormes no desbordan.
@@ -230,12 +231,58 @@ func contains(list []string, s string) bool {
 	return false
 }
 
-func decode(segment string, v any) error {
+// Los nombres que leen header y claims. encoding/json casa los nombres sin distinguir mayúsculas
+// (con el plegado de strings.EqualFold, que incluye «ſ» por «s» o «K» por «k») y, si uno se repite,
+// se queda con el último; por eso decode los comprueba antes con exactNames.
+var (
+	headerNames = []string{"alg", "kid", "typ"}
+	claimNames  = []string{"iss", "sub", "aud", "exp", "nbf", "typ"}
+)
+
+// decode lee un segmento del token en v. Antes rechaza el objeto si un miembro se repite o si
+// encoding/json casaría un miembro con uno de names sin ser exactamente ese nombre: así
+// {"sub":"a","Sub":"b"} o {"SUB":"b"} no se leen como sub = "b".
+func decode(segment string, v any, names ...string) error {
 	raw, err := b64.DecodeString(segment)
 	if err != nil {
 		return err
 	}
+	if err := exactNames(raw, names); err != nil {
+		return err
+	}
 	return json.Unmarshal(raw, v)
+}
+
+// exactNames recorre los miembros de primer nivel del objeto JSON raw.
+func exactNames(raw []byte, names []string) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if tok, err := dec.Token(); err != nil {
+		return err
+	} else if tok != json.Delim('{') {
+		return errors.New("not a JSON object")
+	}
+	seen := make(map[string]bool)
+	for dec.More() {
+		tok, err := dec.Token()
+		if err != nil {
+			return err
+		}
+		member, _ := tok.(string)
+		if seen[member] {
+			return fmt.Errorf("member %q is repeated", member)
+		}
+		seen[member] = true
+		for _, name := range names {
+			if member != name && strings.EqualFold(member, name) {
+				return fmt.Errorf("member %q is not %q", member, name)
+			}
+		}
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // key devuelve la clave de un kid: de la caché o, si no está, leyendo el JWKS como mucho una vez
