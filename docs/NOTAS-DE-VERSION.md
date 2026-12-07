@@ -10,8 +10,8 @@ rehace: lo que rompe o cambia el comportamiento se dice aquí antes de etiquetar
 RFC 7515 (sección 4.1.11) obliga a rechazar un token cuya cabecera marque como críticas extensiones
 que quien verifica no entiende. El verificador no entiende ninguna: ahora un `crit` presente, con
 cualquier valor (incluidos `null` y `[]`, que la norma tampoco admite), da credenciales no válidas
-(401). Antes se ignoraba. `Crit`, `CRIT` y demás variantes de caja también se rechazan.
-Un token sin `crit` no cambia.
+(401), antes de leer el JWKS. Antes se ignoraba. `Crit`, `CRIT` y un `crit` repetido se rechazan
+por el criterio de nombres exactos de v0.5.1. Un token sin `crit` no cambia.
 
 ## v0.5.1
 
