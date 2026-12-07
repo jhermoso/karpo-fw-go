@@ -304,6 +304,11 @@ servicio, de `ServiceAuthenticator` (abajo).
    El cliente por omisión no sigue redirecciones.
 3. **Claims.** `iss` exacto; `aud` (texto o lista) contiene `Audience`; `exp` obligatorio; `nbf` si
    viene; desfase acotado por `Skew` (1 min); `sub` no vacío.
+   **Nombres exactos** (desde v0.5.1): en la cabecera y en los claims, un miembro repetido, o uno
+   que sólo difiere de un nombre registrado (`alg`, `kid`, `typ`; `iss`, `sub`, `aud`, `exp`,
+   `nbf`, `typ`) en mayúsculas o en el plegado Unicode (`Sub`, `SUB`, `ſub`), rechaza el token
+   aunque esté bien firmado. `encoding/json` los habría leído como el nombre registrado. Los
+   claims desconocidos siguen valiendo con cualquier caja.
 4. **Caché de claves.** Ante un `kid` desconocido, una lectura del JWKS como mucho cada
    `MinRefresh` (1 min); una lectura correcta sustituye el conjunto entero. Tiempo límite de 5 s;
    respuesta de 1 MiB como mucho; `JWKSURL` con `https`, o `http` sólo hacia `127.0.0.1`, `[::1]` o
