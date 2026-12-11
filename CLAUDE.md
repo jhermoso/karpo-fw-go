@@ -11,15 +11,17 @@ reales en `integration/CLAUDE.md`.
 
 - **Otros repositorios** (ERP, Karpo C#, Theros) **sólo se leen**: un cambio allí se pide a su
   sesión de orquestación.
-- **La API pública de `pkg/` tiene versiones.** Una etiqueta publicada no se rehace; lo que cambia
-  para quien importa va en `docs/NOTAS-DE-VERSION.md` antes de etiquetar, y se avisa al ERP y a
-  Theros.
+- **La API pública de `pkg/` tiene versiones.** Un cambio que rompe a quien importa exige versión
+  nueva, y una etiqueta publicada no se rehace. Lo que cambia se anota en
+  `docs/NOTAS-DE-VERSION.md` antes de etiquetar, y se avisa al ERP y a Theros.
 - **Git.** La historia se reescribió: las ramas salen de `origin/main` (`feat/…`, `fix/…`,
   `docs/…`) y nunca se empuja un commit antiguo (el hook lo comprueba). Una rama y una PR por
   tarea; los arreglos, en commits nuevos. A `main` no se empuja. Nunca `--no-verify`; `--force`
   sólo si Javier lo pide.
 - **Fusionar** es de la sesión de orquestación, con las pruebas locales en verde y una revisión
-  independiente final. Un carril no fusiona, salvo que Javier teclee `/fusionar` en él (D-166).
+  independiente final sin bloqueos. Un carril (sesión de una tarea, con su rama) no fusiona, salvo
+  que Javier teclee `/fusionar` en él: entonces fusiona con esas condiciones y avisa a la
+  orquestación (D-166).
 - **Nombres.** El repositorio es público: el ERP original se llama **Trench**, y los nombres
   reales de terceros no se escriben en ningún fichero, commit ni PR (en el chat, sí).
 - **Datos.** Sólo bases desechables: SQLite temporal y los contenedores de `integration/`. Nunca
