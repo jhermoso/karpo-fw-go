@@ -18,10 +18,9 @@ reales en `integration/CLAUDE.md`.
   `docs/…`) y nunca se empuja un commit antiguo (el hook lo comprueba). Una rama y una PR por
   tarea; los arreglos, en commits nuevos. A `main` no se empuja. Nunca `--no-verify`; `--force`
   sólo si Javier lo pide.
-- **Fusionar** es de la sesión de orquestación, con las pruebas locales en verde y una revisión
-  independiente final sin bloqueos. Un carril (sesión de una tarea, con su rama) no fusiona, salvo
-  que Javier teclee `/fusionar` en él: entonces fusiona con esas condiciones y avisa a la
-  orquestación (D-166).
+- **Fusionar:** no se deja ninguna PR sin fusionar. La sesión de orquestación fusiona cada una en
+  cuanto las pruebas locales están en verde y la revisión independiente final no tiene bloqueos;
+  no espera el sí de Javier, que prueba después a mano, en local (2026-12-11).
 - **Nombres.** El repositorio es público: el ERP original se llama **Trench**, y los nombres
   reales de terceros no se escriben en ningún fichero, commit ni PR (en el chat, sí).
 - **Datos.** Sólo bases desechables: SQLite temporal y los contenedores de `integration/`. Nunca
